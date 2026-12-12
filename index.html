@@ -241,8 +241,10 @@ function enrich(){for(const it of items){const L=last(it),off=it.listed===false;
 
 // ---------- render ----------
 function render(){enrich();renderMode();renderTicker();renderCards();renderTabs();renderTable()}
+function ago(t){const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?'just now':m<60?`${m} min ago`:`${Math.floor(m/60)} h ${m%60} min ago`}
 function renderMode(){const m=$('#mode');m.classList.toggle('live',mode==='live');
- $('#modeTxt').textContent=mode==='live'?`Live · ${((keys()||{}).reg||'us').toUpperCase()} · ${new Date(lastLive).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`:'Sample data';
+ $('#modeTxt').textContent=mode==='live'?`Live · ${((keys()||{}).reg||'us').toUpperCase()} · updated ${ago(lastLive)}`:'Sample data';
+ $('#mode').title=mode==='live'?'Prices refresh hourly. Last snapshot: '+new Date(lastLive).toLocaleString():'';
  const reg=((keys()||{}).reg||'us').toUpperCase();
  $('#subline').textContent=mode==='live'?`${reg} region · ${items.length} tracked item${items.length===1?'':'s'} · all realms share one market`:'Sample prices for a preview, shown when the live server can\'t be reached.';
  $('#note').textContent=mode==='live'?'Price is the average of the cheapest 5% of listed units, so one silly-priced listing can\'t move it. Market value ignores listings above 3× the going price. The server saves a snapshot every hour, shared by everyone who uses this site.':'Sample data, generated to look like a real month of trading.'}
@@ -375,7 +377,7 @@ const chartRO=new ResizeObserver(()=>drawChart());chartRO.observe(ch);
 cat=LS.get('ahg.cat','All');
 render();
 loadLive();
-setInterval(()=>{if(mode==='live'&&Date.now()-lastLive>36e5*1.05)loadLive()},5*6e4);
+setInterval(()=>{renderMode();if(mode==='live'&&Date.now()-lastLive>36e5*1.05&&!busy)loadLive()},6e4);
 }
 </script>
 </body>
