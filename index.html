@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AH Glass</title>
+<meta name="claude:search" content="A shared, dark, crypto-exchange style dashboard for World of Warcraft Auction House commodity prices, modelled on market trackers like CoinGlass. People scan a scrolling price ticker, top gainers and losers, and a sortable market table with sparklines, then open any item for a price chart with line or candle views and a wall of listings by price. Live hourly prices come from Blizzard through the site's own server; each visitor picks the items they follow.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0e11;--pn:#14181d;--pn2:#1b2027;--ln:#252b33;--ink:#eaecef;--mu:#848e9c;--up:#0ecb81;--dn:#f6465d;--gd:#f0b90b;--sv:#c7ccd1;--cp:#d08a4f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gd);outline-offset:2px}
+.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mu)}
+.g{color:var(--gd)}.s{color:var(--sv)}.c{color:var(--cp)}.g i,.s i,.c i{font-style:normal;font-size:.78em;margin-left:1px;opacity:.85}
+.wrap{max-width:1320px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--ln);background:var(--bg);position:sticky;top:0;z-index:5}
+.hd{display:flex;align-items:center;gap:12px;min-height:60px;flex-wrap:wrap;padding-block:8px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;letter-spacing:-.02em}
+.logo b{color:var(--gd)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:var(--pn2);border:1px solid var(--ln);font-size:13px;color:var(--mu)}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:var(--mu)}
+.pill.live .dot{background:var(--up);box-shadow:0 0 0 3px #0ecb8133}
+.sp{flex:1}
+.btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--ln);background:var(--pn2);font-weight:600;font-size:14px}
+.btn:hover{border-color:#3a424d}
+.btn.pri{background:var(--gd);color:#16120a;border-color:var(--gd)}
+#status{font-size:13px;color:var(--gd)}
+</style>
+<header>
+ <div class="wrap hd">
+  <div class="logo"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="#f0b90b"/><circle cx="13" cy="13" r="7.5" fill="none" stroke="#7a5a00" stroke-width="1.6"/><path d="M9.5 15.5l3-6 3 6" fill="none" stroke="#7a5a00" stroke-width="1.8" stroke-linejoin="round"/></svg>AH <b>Glass</b></div>
+  <span class="pill" id="mode"><span class="dot"></span><span id="modeTxt">Sample data</span></span>
+  <span id="status" role="status"></span>
+  <span class="sp"></span>
+  <button class="btn" id="refresh">Refresh</button>
+ </div>
+</header>
+
+<style>
+.tick{border-bottom:1px solid var(--ln);background:var(--pn);overflow:hidden;white-space:nowrap}
+.trk{display:inline-flex;gap:28px;padding:10px 0;animation:mq 70s linear infinite}
+.tick:hover .trk{animation-play-state:paused}
+@keyframes mq{to{transform:translateX(-50%)}}
+.ti{display:inline-flex;gap:8px;font-size:13.5px;cursor:pointer;background:none;border:0;padding:0}
+.ti .n{color:var(--mu)}
+</style>
+<div class="tick" aria-label="Price ticker"><div class="trk" id="trk"></div></div>
+
+<style>
+.ban{margin:14px 0 0;padding:12px 14px;border:1px solid #f0b90b55;background:#f0b90b14;border-radius:10px;font-size:14px;display:none}
+.ban.on{display:block}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.1;letter-spacing:-.02em;margin:22px 0 4px}
+.sub{color:var(--mu);margin:0 0 18px;font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px}
+.cd{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:14px 16px}
+.cd .l{font-size:13px;color:var(--mu)}
+.cd .v{font-size:24px;font-weight:700;margin-top:4px;letter-spacing:-.01em}
+.cd .x{font-size:13px;margin-top:2px}
+.cd.mv .lst{display:grid;gap:6px;margin-top:8px;font-size:14px}
+.cd.mv .r{display:flex;justify-content:space-between;gap:8px;cursor:pointer;background:none;border:0;padding:0;text-align:left}
+.cd.mv .r span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+<main class="wrap">
+ <div class="ban" id="ban"></div>
+ <h1 id="headline">Commodity market</h1>
+ <p class="sub" id="subline">US region · all realms share one commodity market</p>
+ <div class="cards" id="cards"></div>
+
+<style>
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:22px 0 10px}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1 1 400px}
+.tab{flex:none;min-height:38px;padding:0 13px;border-radius:8px;border:0;background:none;color:var(--mu);font-weight:600;font-size:14px}
+.tab.on{background:var(--pn2);color:var(--ink)}
+.srch{flex:0 1 240px;min-height:40px;border-radius:8px;border:1px solid var(--ln);background:var(--pn);padding:0 12px;font-size:16px}
+.tbl{background:var(--pn);border:1px solid var(--ln);border-radius:12px}
+table{width:100%;border-collapse:collapse;min-width:860px}
+th{font-size:12.5px;color:var(--mu);font-weight:500;text-align:right;padding:11px 12px;border-bottom:1px solid var(--ln);white-space:nowrap;cursor:pointer;user-select:none}
+th.L,td.L{text-align:left}
+th.on{color:var(--ink)}
+td{padding:10px 12px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap;font-size:14px}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--pn2)}
+tbody tr:last-child td{border-bottom:0}
+td.it,th.it{position:sticky;left:0;background:var(--pn);z-index:1}
+.nm{display:flex;align-items:center;gap:10px;max-width:240px}
+.nm span{overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.nm small{display:block;color:var(--mu);font-weight:400;font-size:12px}
+.tile{flex:none;width:30px;height:30px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:800;border:1.5px solid;background:#0b0e11}
+.star{background:none;border:0;color:#4a525d;font-size:18px;width:36px;height:36px;margin:-8px -6px}
+.star.on{color:var(--gd)}
+.chg{font-weight:600}
+.spk{width:110px;height:30px;display:block;margin-left:auto}
+.empty{padding:40px;text-align:center;color:var(--mu)}
+.note{font-size:12.5px;color:var(--mu);margin:10px 2px 40px}
+</style>
+ <div class="bar">
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <input class="srch" id="q" type="search" placeholder="Filter list" aria-label="Filter list">
+  <button class="btn pri" id="openAdd">+ Add items</button>
+ </div>
+ <div class="tbl scroll">
+  <table>
+   <thead><tr id="thr"></tr></thead>
+   <tbody id="tb"></tbody>
+  </table>
+ </div>
+ <p class="note" id="note"></p>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:#000a;z-index:20;display:none;align-items:center;justify-content:center;padding:16px}
+.ov.on{display:flex}
+.md{background:var(--pn);border:1px solid var(--ln);border-radius:14px;width:min(920px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:18px}
+.mh{display:flex;gap:12px;align-items:center}
+.mh h2{margin:0;font-size:20px;line-height:1.2}
+.mh .x{margin-left:auto;width:40px;height:40px;border-radius:8px;border:1px solid var(--ln);background:var(--pn2);font-size:20px}
+.big{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;margin:14px 0 4px}
+.big .p{font-size:30px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0 16px}
+.st{background:var(--pn2);border-radius:9px;padding:9px 12px}
+.st .l{font-size:12px;color:var(--mu)}.st .v{font-weight:600;margin-top:2px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-bottom:8px}
+.seg{display:inline-flex;background:var(--pn2);border-radius:8px;padding:3px}
+.seg button{border:0;background:none;min-height:34px;padding:0 12px;border-radius:6px;color:var(--mu);font-weight:600;font-size:13px}
+.seg button.on{background:#2b323c;color:var(--ink)}
+.cw{position:relative}
+#chart{width:100%;height:280px;display:block;touch-action:pan-y}
+#chart text{fill:var(--mu);font-size:11px}
+#tip{position:absolute;pointer-events:none;background:#0b0e11ee;border:1px solid var(--ln);border-radius:8px;padding:7px 10px;font-size:12.5px;display:none;white-space:nowrap}
+h3{font-size:15px;margin:20px 0 4px}
+.dp{display:grid;gap:3px;margin-top:8px}
+.dr{display:grid;grid-template-columns:90px 1fr 80px;gap:10px;align-items:center;font-size:12.5px}
+.dr .b{height:16px;border-radius:3px;background:var(--gd)}
+.dr .q{text-align:right;color:var(--mu)}
+</style>
+<div class="ov" id="det" role="dialog" aria-modal="true" aria-labelledby="dName">
+ <div class="md">
+  <div class="mh"><div id="dTile"></div><div><h2 id="dName"></h2><div class="mu" id="dCat" style="font-size:13px"></div></div><button class="btn" id="dRm" style="margin-left:auto">Stop tracking</button><button class="x" id="dX" aria-label="Close" style="margin-left:0">×</button></div>
+  <div class="big"><span class="p" id="dPrice"></span><span class="chg" id="dChg"></span></div>
+  <div class="stats" id="dStats"></div>
+  <div class="ctl">
+   <div class="seg" id="rng"><button data-r="24h">24H</button><button data-r="7d">7D</button><button data-r="30d">30D</button></div>
+   <div class="seg" id="ctp"><button data-c="line">Line</button><button data-c="candle">Candles</button></div>
+  </div>
+  <div class="cw"><svg id="chart" role="img" aria-label="Price history chart"></svg><div id="tip"></div></div>
+  <h3>Listings wall</h3>
+  <div class="mu" style="font-size:13px">How much is listed at each price. Big bars are walls that cap how far the price can climb before sellers undercut.</div>
+  <div class="dp" id="dDepth"></div>
+ </div>
+</div>
+
+<style>
+.ar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln);font-size:14px}
+.ar .nm span{white-space:nowrap}
+.ar .add{min-height:36px;padding:0 12px;border-radius:7px;border:1px solid var(--gd);background:none;color:var(--gd);font-weight:700}
+.ar .add[disabled]{border-color:var(--ln);color:var(--mu)}
+.alst{margin-top:6px}
+</style>
+<div class="ov" id="add" role="dialog" aria-modal="true" aria-labelledby="aT">
+ <div class="md" style="width:min(560px,100%)">
+  <div class="mh"><h2 id="aT">Add items</h2><button class="x" id="aX" aria-label="Close">×</button></div>
+  <div class="fm"><label>Search by name or item ID<input id="aq" type="search" autocomplete="off" placeholder="e.g. Mycobloom"></label></div>
+  <div id="amsg" class="mu" style="font-size:13px;margin-top:8px"></div>
+  <div class="alst" id="ares"></div>
+  <h3>Most listed right now</h3>
+  <div class="mu" style="font-size:13px">Ranked by how many separate listings an item has, so one silly-priced post can't put something here.</div>
+  <div class="alst" id="asug"></div>
+ </div>
+</div>
+
+<style>
+.fm{display:grid;gap:12px;margin-top:14px}
+.fm label{display:grid;gap:5px;font-size:13px;color:var(--mu)}
+.fm input,.fm select{min-height:44px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);padding:0 12px;font-size:16px}
+.fm .row{display:flex;gap:8px;flex-wrap:wrap}
+.fm p{margin:0;font-size:13px;color:var(--mu)}
+.fm a{color:var(--gd)}
+#setMsg{font-size:13.5px;color:var(--gd)}
+</style>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const QC={POOR:'#9d9d9d',COMMON:'#e6e6e6',UNCOMMON:'#1eff00',RARE:'#3a8eff',EPIC:'#b54cff',LEGENDARY:'#ff8000'};
+
+// ---------- formatting ----------
+function money(c){if(c==null||!isFinite(c))return '<span class=mu>—</span>';c=Math.max(0,Math.round(c));const g=Math.floor(c/1e4),s=Math.floor(c%1e4/100),k=c%100;
+ if(g>=100)return `<span class=g>${g.toLocaleString('en-US')}<i>g</i></span>`;
+ if(g>=1)return `<span class=g>${g}<i>g</i></span> <span class=s>${s}<i>s</i></span>`;
+ return `<span class=s>${s}<i>s</i></span> <span class=c>${k}<i>c</i></span>`}
+function gs(c){const g=c/1e4;if(g>=1e6)return (g/1e6).toFixed(2)+'M g';if(g>=1e4)return (g/1e3).toFixed(1)+'K g';if(g>=100)return Math.round(g).toLocaleString('en-US')+'g';if(g>=1)return g.toFixed(2)+'g';return (c/100).toFixed(1)+'s'}
+function num(n){return n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e4?(n/1e3).toFixed(1)+'K':Math.round(n).toLocaleString('en-US')}
+function pct(v){if(v==null||!isFinite(v))return '<span class=mu>—</span>';const c=v>=0?'up':'dn';return `<span class="chg ${c}">${v>=0?'+':''}${v.toFixed(2)}%</span>`}
+function ini(n){return n.split(/[\s'-]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()}
+function tile(it){const c=QC[it.ql]||QC.COMMON;return `<span class=tile style="color:${c};border-color:${c}66">${esc(ini(it.name))}</span>`}
+
+// ---------- sample data ----------
+const DEMO=[
+['Mycobloom','Herbs',98000,2600000,'COMMON'],['Luredrop','Herbs',121000,1100000,'COMMON'],['Orbinid','Herbs',148000,900000,'COMMON'],['Blessing Blossom','Herbs',176000,820000,'COMMON'],['Arathor\'s Spear','Herbs',254000,610000,'COMMON'],
+['Bismuth','Ore',91000,2400000,'COMMON'],['Ironclaw Ore','Ore',118000,1500000,'COMMON'],['Aqirite','Ore',104000,1300000,'COMMON'],
+['Stormcharged Leather','Leather',62000,1900000,'COMMON'],['Gloom Chitin','Leather',81000,720000,'COMMON'],['Sunless Carapace','Leather',224000,260000,'UNCOMMON'],
+['Weavercloth','Cloth',25000,4100000,'COMMON'],
+['Storm Dust','Enchanting',31000,2900000,'COMMON'],['Gleaming Shard','Enchanting',183000,640000,'UNCOMMON'],['Refulgent Crystal','Enchanting',1620000,58000,'RARE'],
+['Dornish Pike','Fish & Meat',42000,950000,'COMMON'],['Arathor Hammerfish','Fish & Meat',61000,610000,'COMMON'],['Bismuth Bitterling','Fish & Meat',33000,1200000,'COMMON'],
+['Flask of Tempered Swiftness','Consumables',3810000,41000,'RARE'],['Flask of Alchemical Chaos','Consumables',5240000,52000,'RARE'],['Algari Healing Potion','Consumables',452000,210000,'COMMON'],['Algari Mana Potion','Consumables',398000,150000,'COMMON'],['Tempered Potion','Consumables',2090000,63000,'COMMON'],['Potion of Unwavering Focus','Consumables',1180000,47000,'COMMON']
+];
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function demo(){const r=rng(11),H=720,now=Math.floor(Date.now()/36e5);
+ return DEMO.map(([name,cat,base,bq,ql],i)=>{let x=0;const tr=(r()-.5)*.0012,ph=r()*24,vol=.006+r()*.012,hist=[];
+  const sp=r()<.3?Math.floor(H-6-r()*160):-1,late=(r()-.5)*.014;
+  for(let h=0;h<H;h++){x+=-.008*x+tr+vol*(r()+r()+r()-1.5)*1.3+(h>H-30?late:0);if(h===sp)x+=(r()<.5?-1:1)*.22;
+   const p=base*Math.exp(x+.022*Math.sin((h+ph)/24*6.2832)),q=bq*Math.exp(-x*1.1)*(1+.14*Math.sin((h+ph+7)/24*6.2832))*(.92+r()*.16);
+   hist.push([now-H+1+h,Math.round(p),Math.round(q)])}
+  const L=hist[H-1];return{id:'d'+i,name,cat,ql,hist,min:Math.round(L[1]*(.97+r()*.02)),depth:fakeDepth(L[1],L[2],r)}})}
+function fakeDepth(p,q,r){const out=[];for(let i=0;i<22;i++){const pr=p*(.97+i*.025);let v=q*.16*Math.exp(-i*.17)*(.5+r());if(r()<.12)v*=3.2;out.push([Math.round(pr),Math.round(v)])}return out}
+
+// ---------- state ----------
+let REG='us';const keys=()=>({reg:REG});
+let items=demo(),mode='demo',cat='All',q='',sort={k:'val',d:-1},sel=null,range='7d',ctype='line',lastLive=0,busy=false;
+const watch=new Set(LS.get('ahg.watch',[]));
+
+function last(it){return it.hist[it.hist.length-1]}
+function chg(it,h){const hs=it.hist;if(!hs||hs.length<2)return null;const L=hs[hs.length-1],t=L[0]-h;let p=null;for(let i=hs.length-2;i>=0;i--){if(hs[i][0]<=t){p=hs[i];break}}if(!p)return null;return(L[1]/p[1]-1)*100}
+function enrich(){for(const it of items){const L=last(it),off=it.listed===false;it.price=L?L[1]:null;it.qty=off?0:(L?L[2]:0);it.val=off?0:(it.val0??(L?L[1]*L[2]:0));it.c1=off?null:chg(it,1);it.c24=off?null:chg(it,24);it.c168=off?null:chg(it,168)}}
+
+// ---------- render ----------
+function render(){enrich();renderMode();renderTicker();renderCards();renderTabs();renderTable()}
+function renderMode(){const m=$('#mode');m.classList.toggle('live',mode==='live');
+ $('#modeTxt').textContent=mode==='live'?`Live · ${((keys()||{}).reg||'us').toUpperCase()} · ${new Date(lastLive).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`:'Sample data';
+ const reg=((keys()||{}).reg||'us').toUpperCase();
+ $('#subline').textContent=mode==='live'?`${reg} region · ${items.length} tracked item${items.length===1?'':'s'} · all realms share one market`:'Sample prices for a preview, shown when the live server can\'t be reached.';
+ $('#note').textContent=mode==='live'?'Price is the average of the cheapest 5% of listed units, so one silly-priced listing can\'t move it. Market value ignores listings above 3× the going price. The server saves a snapshot every hour, shared by everyone who uses this site.':'Sample data, generated to look like a real month of trading.'}
+function renderTicker(){const top=items.filter(i=>i.price!=null&&i.listed!==false).sort((a,b)=>b.val-a.val).slice(0,16);
+ const h=top.map(it=>`<button class=ti data-id="${esc(it.id)}"><span class=n>${esc(it.name)}</span>${money(it.price)} ${pct(it.c24)}</button>`).join('');$('#trk').innerHTML=h+h}
+function renderCards(){const tv=items.reduce((s,i)=>s+i.val,0);let pv=0,ok=false;
+ for(const it of items){if(it.c24!=null){ok=true;pv+=it.price/(1+it.c24/100)*it.qty}else pv+=it.val}
+ const mc=ok?(tv/pv-1)*100:null;const w=items.filter(i=>i.c24!=null).sort((a,b)=>b.c24-a.c24);
+ const gain=w.slice(0,3),lose=w.slice(-3).reverse();
+ const avg=w.length?w.reduce((s,i)=>s+i.c24,0)/w.length:null;
+ const lst=a=>a.length?a.map(it=>`<button class=r data-id="${esc(it.id)}"><span>${esc(it.name)}</span>${pct(it.c24)}</button>`).join(''):'<span class=mu>Needs 24h of history</span>';
+ $('#cards').innerHTML=`
+ <div class=cd><div class=l>Total listed value</div><div class="v g">${gs(tv)}</div><div class=x>${pct(mc)} <span class=mu>24h</span></div></div>
+ <div class=cd><div class=l>Average 24h move</div><div class=v>${avg==null?'—':`<span class="${avg>=0?'up':'dn'}">${avg>=0?'+':''}${avg.toFixed(2)}%</span>`}</div><div class="x mu">${w.filter(i=>i.c24>0).length} up · ${w.filter(i=>i.c24<0).length} down</div></div>
+ <div class="cd mv"><div class=l>Top gainers 24h</div><div class=lst>${lst(gain)}</div></div>
+ <div class="cd mv"><div class=l>Top losers 24h</div><div class=lst>${lst(lose)}</div></div>`;
+ $('#headline').textContent=avg==null?'Commodity market':`Market ${avg>=0?'up':'down'} ${Math.abs(avg).toFixed(1)}% today${gain[0]?`, led by ${gain[0].name}`:''}`}
+function renderTabs(){const cats=['All','Watchlist',...[...new Set(items.map(i=>i.cat))].sort()];if(!cats.includes(cat))cat='All';
+ $('#tabs').innerHTML=cats.map(c=>`<button class="tab${c===cat?' on':''}" role="tab" aria-selected="${c===cat}" data-c="${esc(c)}">${c==='Watchlist'?'★ ':''}${esc(c)}</button>`).join('')}
+const COLS=[['','',''],['#','',''],['Item','name','L it'],['Price','price',''],['1h','c1',''],['24h','c24',''],['7d','c168',''],['Listed','qty',''],['Market value','val',''],['Last 7 days','','']];
+function spark(it){const hs=it.hist.slice(-168);if(hs.length<2)return '<span class=mu>—</span>';let mn=Infinity,mx=-Infinity;for(const p of hs){mn=Math.min(mn,p[1]);mx=Math.max(mx,p[1])}
+ const rg=mx-mn||1,pts=hs.map((p,i)=>`${(i/(hs.length-1)*110).toFixed(1)},${(27-(p[1]-mn)/rg*24).toFixed(1)}`).join(' ');const up=hs[hs.length-1][1]>=hs[0][1];
+ return `<svg class=spk viewBox="0 0 110 30" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${up?'#0ecb81':'#f6465d'}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`}
+function renderTable(){
+ $('#thr').innerHTML=COLS.map(([l,k,c])=>`<th class="${c}${k&&sort.k===k?' on':''}" ${k?`data-k="${k}"`:''}>${l}${k&&sort.k===k?(sort.d<0?' ↓':' ↑'):''}</th>`).join('');
+ let rows=items.filter(i=>(cat==='All'||(cat==='Watchlist'?watch.has(String(i.id)):i.cat===cat))&&(!q||i.name.toLowerCase().includes(q)));
+ rows.sort((a,b)=>{const x=a[sort.k],y=b[sort.k];if(sort.k==='name')return sort.d*x.localeCompare(y);return sort.d*((x??-1e9)-(y??-1e9))});
+ if(cat==='All')rows.sort((a,b)=>watch.has(String(b.id))-watch.has(String(a.id)));
+ $('#tb').innerHTML=rows.length?rows.map((it,i)=>{const w=watch.has(String(it.id));return `<tr class=row data-id="${esc(it.id)}">
+ <td><button class="star${w?' on':''}" data-s="${esc(it.id)}" aria-label="${w?'Remove from':'Add to'} watchlist">★</button></td><td class=mu>${i+1}</td>
+ <td class="L it"><div class=nm>${tile(it)}<span>${esc(it.name)}<small>${esc(it.cat)}</small></span></div></td>
+ <td>${it.listed===false?'<span class=mu>Not listed</span>':money(it.price)}</td><td>${pct(it.c1)}</td><td>${pct(it.c24)}</td><td>${pct(it.c168)}</td><td>${num(it.qty)}</td><td class=g>${gs(it.val)}</td><td>${spark(it)}</td></tr>`}).join(''):
+ `<tr><td colspan=10 class=empty>${cat==='Watchlist'?'Tap ★ on any item to pin it here.':items.length?'No items match.':'You\'re not tracking anything yet. Tap <b>+ Add items</b> to pick what to follow.'}</td></tr>`}
+
+// ---------- detail ----------
+function find(id){return items.find(i=>String(i.id)===String(id))}
+function openDetail(id){sel=find(id);if(!sel)return;const it=sel;
+ $('#dTile').innerHTML=tile(it);$('#dName').textContent=it.name;$('#dName').style.color=QC[it.ql]||'';$('#dCat').textContent=it.cat;
+ $('#dPrice').innerHTML=money(it.price);$('#dChg').innerHTML=pct(it.c24)+' <span class=mu style="font-weight:400">24h</span>';
+ const w=it.hist.slice(-168),hi=w.length?Math.max(...w.map(p=>p[1])):null,lo=w.length?Math.min(...w.map(p=>p[1])):null;$('#dRm').style.display=mode==='live'?'':'none';
+ $('#dStats').innerHTML=[['Lowest listing',it.listed===false?'Not listed':money(it.min)],['Units listed',num(it.qty)],['Market value',`<span class=g>${gs(it.val)}</span>`],['7d high',money(hi)],['7d low',money(lo)],['7d change',pct(it.c168)]].map(([l,v])=>`<div class=st><div class=l>${l}</div><div class=v>${v}</div></div>`).join('');
+ const mx=Math.max(1,...it.depth.map(d=>d[1]));
+ $('#dDepth').innerHTML=it.depth.length?'':'<div class=mu style="padding:10px 0">Nothing listed right now.</div>';if(it.depth.length)$('#dDepth').innerHTML=it.depth.map(([p,v],i)=>`<div class=dr><span>${i===it.depth.length-1&&it.dPlus?'≥ ':''}${money(p)}</span><div><div class=b style="width:${Math.max(.5,v/mx*100).toFixed(1)}%;opacity:${(.25+.75*v/mx).toFixed(2)}"></div></div><span class=q>${num(v)}</span></div>`).join('');
+ setSeg();$('#det').classList.add('on');document.body.style.overflow='hidden';drawChart();$('#dX').focus()}
+function closeOv(id){$(id).classList.remove('on');document.body.style.overflow='';$('#tip').style.display='none'}
+function setSeg(){for(const b of document.querySelectorAll('#rng button'))b.classList.toggle('on',b.dataset.r===range);for(const b of document.querySelectorAll('#ctp button'))b.classList.toggle('on',b.dataset.c===ctype)}
+let geo=null;
+function drawChart(){const svg=$('#chart');if(!sel||!$('#det').classList.contains('on'))return;const W=svg.clientWidth||600,H=280;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const hrs={'24h':24,'7d':168,'30d':720}[range],hs=sel.hist,L=hs.length?hs[hs.length-1][0]:0,pts=hs.filter(p=>p[0]>L-hrs);
+ if(pts.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">History fills in as hourly snapshots arrive</text>`;geo=null;return}
+ const P={l:6,r:62,t:12,b:24},iw=W-P.l-P.r,ih=H-P.t-P.b;let ser;
+ if(ctype==='candle'){const bs={'24h':1,'7d':4,'30d':24}[range],m=new Map();for(const p of pts){const k=Math.floor(p[0]/bs)*bs;let c=m.get(k);if(!c)m.set(k,c={t:k,o:p[1],h:p[1],l:p[1],c:p[1]});c.h=Math.max(c.h,p[1]);c.l=Math.min(c.l,p[1]);c.c=p[1]}
+  ser=[...m.values()];for(let i=1;i<ser.length;i++)if(bs===1)ser[i].o=ser[i-1].c}
+ else ser=pts.map(p=>({t:p[0],o:p[1],h:p[1],l:p[1],c:p[1]}));
+ let mn=Math.min(...ser.map(s=>s.l)),mx=Math.max(...ser.map(s=>s.h));const pd=(mx-mn)*.08||mx*.02;mn-=pd;mx+=pd;
+ const t0=ser[0].t,t1=ser[ser.length-1].t||t0+1,X=t=>P.l+(t1===t0?iw/2:(t-t0)/(t1-t0)*iw),Y=v=>P.t+(1-(v-mn)/(mx-mn))*ih;
+ let g='';for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4,y=Y(v);g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y}" y2="${y}" stroke="#252b33"/><text x="${W-P.r+8}" y="${y+4}">${gs(v)}</text>`}
+ const fmt=t=>{const d=new Date(t*36e5);return range==='24h'?d.toLocaleTimeString([], {hour:'numeric'}):d.toLocaleDateString([], {month:'short',day:'numeric'})};
+ for(let i=0;i<4;i++){const t=t0+(t1-t0)*(i+.5)/4;g+=`<text x="${X(t)}" y="${H-6}" text-anchor="middle">${fmt(t)}</text>`}
+ const up=ser[ser.length-1].c>=ser[0].o,col=up?'#0ecb81':'#f6465d';
+ if(ctype==='candle'){const bw=Math.max(1.5,Math.min(14,iw/ser.length*.65));for(const s of ser){const x=X(s.t),u=s.c>=s.o,c=u?'#0ecb81':'#f6465d',y1=Y(Math.max(s.o,s.c)),y2=Y(Math.min(s.o,s.c));g+=`<line x1="${x}" x2="${x}" y1="${Y(s.h)}" y2="${Y(s.l)}" stroke="${c}"/><rect x="${x-bw/2}" y="${y1}" width="${bw}" height="${Math.max(1,y2-y1)}" fill="${c}"/>`}}
+ else{const d=ser.map((s,i)=>`${i?'L':'M'}${X(s.t).toFixed(1)},${Y(s.c).toFixed(1)}`).join('');
+  g+=`<defs><linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="${d}L${X(t1)},${P.t+ih}L${X(t0)},${P.t+ih}Z" fill="url(#ar)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="1.8"/>`}
+ const lc=ser[ser.length-1].c,ly=Y(lc);g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${ly}" y2="${ly}" stroke="${col}" stroke-dasharray="3 3" opacity=".7"/><rect x="${W-P.r+2}" y="${ly-9}" width="${P.r-4}" height="18" rx="3" fill="${col}"/><text x="${W-P.r+8}" y="${ly+4}" style="fill:#0b0e11;font-weight:700">${gs(lc)}</text>`;
+ g+=`<line id="xh" y1="${P.t}" y2="${P.t+ih}" stroke="#848e9c" stroke-dasharray="2 3" visibility="hidden"/><circle id="xd" r="4" fill="${col}" visibility="hidden"/>`;
+ svg.innerHTML=g;geo={ser,X,Y,W,P,fmt}}
+function hover(e){if(!geo)return;const svg=$('#chart'),r=svg.getBoundingClientRect(),x=(e.clientX-r.left)*(geo.W/r.width);let b=geo.ser[0],bd=Infinity;
+ for(const s of geo.ser){const d=Math.abs(geo.X(s.t)-x);if(d<bd){bd=d;b=s}}const px=geo.X(b.t),py=geo.Y(b.c),xh=$('#xh'),xd=$('#xd');
+ xh.setAttribute('x1',px);xh.setAttribute('x2',px);xh.setAttribute('visibility','visible');xd.setAttribute('cx',px);xd.setAttribute('cy',py);xd.setAttribute('visibility','visible');
+ const d=new Date(b.t*36e5),tip=$('#tip');tip.innerHTML=`<div class=mu>${d.toLocaleString([], {month:'short',day:'numeric',hour:'numeric'})}</div>`+(ctype==='candle'?`O ${money(b.o)}<br>H ${money(b.h)}<br>L ${money(b.l)}<br>C ${money(b.c)}`:money(b.c));
+ tip.style.display='block';const sx=px*r.width/geo.W;tip.style.left=Math.min(Math.max(0,sx+12),r.width-tip.offsetWidth)+'px';tip.style.top='8px'}
+function unhover(){$('#tip').style.display='none';const a=$('#xh'),b=$('#xd');if(a)a.setAttribute('visibility','hidden');if(b)b.setAttribute('visibility','hidden')}
+
+// ---------- live data (from the AH Glass server) ----------
+const status=t=>{$('#status').textContent=t};
+function banner(h){const b=$('#ban');b.innerHTML=h;b.classList.toggle('on',!!h)}
+const TS={'Herb':'Herbs','Metal & Stone':'Ore','Leather':'Leather','Cloth':'Cloth','Enchanting':'Enchanting','Cooking':'Fish & Meat','Jewelcrafting':'Gems','Inscription':'Inscription','Parts':'Parts','Elemental':'Elemental'};
+function catOf(c,s){if(c==='Tradeskill')return TS[s]||'Reagents';return{Consumable:'Consumables',Gem:'Gems',Reagent:'Reagents','Item Enhancement':'Enhancements',Recipe:'Recipes'}[c]||c||'Other'}
+const tracked=()=>LS.get('ahg.track',null);
+const setTracked=a=>LS.set('ahg.track',[...new Set(a.map(Number))]);
+async function getJ(url,opt){const r=await fetch(url,opt);let j;try{j=await r.json()}catch(e){throw new Error('server error ('+r.status+')')}if(!r.ok)throw new Error(j.error||('server error '+r.status));return j}
+function toItem(x){return{id:x.id,name:x.name,cat:catOf(x.cls,x.sub),ql:x.ql,hist:x.hist||[],min:x.min,depth:x.depth||[],dPlus:true,listed:x.listed,val0:x.val??0}}
+async function loadLive(){if(busy)return;busy=true;$('#refresh').disabled=true;status('Loading prices…');
+ try{let tr=tracked();const j=await getJ('/api/market?'+(tr?'ids='+tr.join(','):'popular=1'));
+  if(!tr){tr=j.popular||[];setTracked(tr)}
+  REG=j.region||'us';items=j.items.map(toItem);mode='live';lastLive=j.updatedAt||Date.now();banner('');status('');render();
+  if(!items.length){banner('Pick the items you want to follow. Tap <b>+ Add items</b> to search by name.');openAdd()}
+  else{const hrs=new Set(items.flatMap(i=>i.hist.map(p=>p[0]))).size;if(hrs<25)banner(`Prices are live. The site has saved <b>${hrs}</b> hourly snapshot${hrs===1?'':'s'} for these items so far, so the 24h and 7d columns fill in over the next day.`)}
+ }catch(e){status('');banner(e instanceof TypeError?'Couldn\'t reach the AH Glass server, so this is sample data.':'Couldn\'t load live prices: '+esc(e.message)+'. Showing sample data.');if(mode!=='live'){items=demo();render()}}
+ busy=false;$('#refresh').disabled=false}
+function addRow(x){const on=(tracked()||[]).includes(x.id);
+ return `<div class=ar><div class=nm>${tile({name:x.name||'Item '+x.id,ql:x.ql})}<span>${esc(x.name||'Item '+x.id)}<small>${x.listed?money(x.mp)+' · '+num(x.n)+' listings':'Not on the AH right now'}</small></span></div><span></span><button class=add data-a="${x.id}" ${on?'disabled':''}>${on?'Tracking':'+ Add'}</button></div>`}
+async function openAdd(){$('#add').classList.add('on');document.body.style.overflow='hidden';$('#aq').value='';$('#ares').innerHTML='';
+ if(mode!=='live'){$('#amsg').textContent='Adding items works once live prices load from the server.';$('#asug').innerHTML='';return}
+ $('#amsg').textContent='';$('#aq').focus();$('#asug').innerHTML='<div class=mu style="padding:10px 0">Loading…</div>';
+ try{const j=await getJ('/api/suggest'),tr=new Set(tracked()||[]);$('#asug').innerHTML=j.items.filter(x=>!tr.has(x.id)).map(addRow).join('')}
+ catch(e){$('#asug').innerHTML=`<div class=mu style="padding:10px 0">${esc(e.message)}</div>`}}
+let aT=null,aSeq=0;
+async function search(term){const my=++aSeq;if(!term){$('#ares').innerHTML='';$('#amsg').textContent='';return}
+ $('#amsg').textContent='Searching…';
+ try{const j=await getJ('/api/search?q='+encodeURIComponent(term));if(my!==aSeq)return;const on=j.items.filter(x=>x.listed),off=j.items.filter(x=>!x.listed).slice(0,5);
+  $('#amsg').textContent=on.length?`${on.length} on the auction house now`:(j.items.length?'Found it, but nothing is listed right now. Gear and pets aren’t commodities, so they won’t show up here.':'No items found with that name.');
+  $('#ares').innerHTML=on.slice(0,25).map(addRow).join('')+off.map(addRow).join('')}
+ catch(e){if(my===aSeq)$('#amsg').textContent='Search failed: '+e.message}}
+async function addItem(id){setTracked([...(tracked()||[]),id]);
+ try{await getJ('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});const j=await getJ('/api/market?ids='+id);
+  items=items.filter(i=>i.id!==id).concat(j.items.map(toItem));render()}
+ catch(e){$('#amsg').textContent='Couldn’t add it: '+e.message}}
+function removeItem(id){setTracked((tracked()||[]).filter(x=>x!==+id));watch.delete(String(id));LS.set('ahg.watch',[...watch]);items=items.filter(i=>String(i.id)!==String(id));render();closeOv('#det')}
+
+// ---------- events ----------
+$('#openAdd').addEventListener('click',openAdd);$('#aX').addEventListener('click',()=>closeOv('#add'));
+$('#aq').addEventListener('input',e=>{clearTimeout(aT);const v=e.target.value.trim();aT=setTimeout(()=>search(v),400)});
+$('#add').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;addItem(+b.dataset.a);b.disabled=true;b.textContent='Tracking'});
+$('#dRm').addEventListener('click',()=>{if(sel)removeItem(sel.id)});
+$('#refresh').addEventListener('click',()=>loadLive());
+$('#dX').addEventListener('click',()=>closeOv('#det'));
+for(const id of ['#det','#add'])$(id).addEventListener('click',e=>{if(e.target===e.currentTarget)closeOv(id)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeOv('#det');closeOv('#add')}});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;cat=b.dataset.c;LS.set('ahg.cat',cat);renderTabs();renderTable()});
+$('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();renderTable()});
+$('#thr').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;sort=sort.k===k?{k,d:-sort.d}:{k,d:k==='name'?1:-1};renderTable()});
+$('#tb').addEventListener('click',e=>{const s=e.target.closest('[data-s]');if(s){const id=s.dataset.s;watch.has(id)?watch.delete(id):watch.add(id);LS.set('ahg.watch',[...watch]);renderTable();return}const r=e.target.closest('tr.row');if(r)openDetail(r.dataset.id)});
+for(const id of ['#trk','#cards'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openDetail(b.dataset.id)});
+$('#rng').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;range=b.dataset.r;setSeg();drawChart()});
+$('#ctp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ctype=b.dataset.c;setSeg();drawChart()});
+const ch=$('#chart');ch.addEventListener('pointermove',hover);ch.addEventListener('pointerdown',hover);ch.addEventListener('pointerleave',unhover);
+const chartRO=new ResizeObserver(()=>drawChart());chartRO.observe(ch);
+
+cat=LS.get('ahg.cat','All');
+render();
+loadLive();
+setInterval(()=>{if(mode==='live'&&Date.now()-lastLive>36e5*1.05)loadLive()},5*6e4);
+}
+</script>
+</body>
+</html>

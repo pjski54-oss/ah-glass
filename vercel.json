@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/snapshot.js": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }],
+      "maxDuration": 300
+    },
+    "api/market.js": { "maxDuration": 300 }
+  },
+  "schedules": {
+    "snapshot": {
+      "schedule": "10 * * * *",
+      "function": "api/snapshot"
+    }
+  }
+}
