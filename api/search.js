@@ -1,5 +1,5 @@
 // GET /api/search?q=mycobloom  (or an item ID) → matching items and their current price.
-import { ensureSchema, sql, blz, getMeta, saveMeta, json, fail, REGION } from '../lib/core.js';
+import { ensureSchema, sql, blz, getMeta, getRanks, saveMeta, json, fail, REGION } from '../lib/core.js';
 
 const str = x => (typeof x === 'string' ? x : x?.en_US || '');
 
@@ -23,7 +23,8 @@ export async function GET(request) {
     const ids = found.map(f => f.id);
     const live = ids.length ? await sql`SELECT id, mp, n FROM latest WHERE id = ANY(${ids}::int[])` : [];
     const L = Object.fromEntries(live.map(r => [r.id, r]));
-    const items = found.map(f => ({ id: f.id, name: f.name, ql: f.ql, listed: !!L[f.id], mp: L[f.id] ? Number(L[f.id].mp) : null, n: L[f.id]?.n || 0 }))
+    const rk = await getRanks(found.slice(0, 40));
+    const items = found.map(f => ({ id: f.id, name: f.name, ql: f.ql, rank: rk[f.id]?.rank || null, of: rk[f.id]?.of || null, listed: !!L[f.id], mp: L[f.id] ? Number(L[f.id].mp) : null, n: L[f.id]?.n || 0 }))
       .sort((a, b) => b.n - a.n).slice(0, 40);
     return json({ items });
   } catch (e) { return fail(e); }

@@ -1,6 +1,6 @@
 // GET /api/market?ids=1,2,3  → latest prices, listing walls and history for those items.
 // GET /api/market?popular=1  → also returns the items people track most (a starting list for new visitors).
-import { ensureSchema, sql, getMeta, lastSnapshot, runSnapshot, hourNow, json, fail, REGION } from '../lib/core.js';
+import { ensureSchema, sql, getMeta, getRanks, lastSnapshot, runSnapshot, hourNow, json, fail, REGION } from '../lib/core.js';
 
 const N = v => (v == null ? null : Number(v));
 
@@ -26,13 +26,14 @@ export async function GET(request) {
       ids.length ? sql`SELECT id, h, p, q FROM hist WHERE id = ANY(${ids}::int[]) AND h >= ${H - 720} ORDER BY id, h` : [],
       getMeta(ids),
     ]);
+    const rk = await getRanks(Object.values(meta));
     const L = Object.fromEntries(latest.map(r => [r.id, r]));
     const Hh = {};
     for (const r of hist) (Hh[r.id] ||= []).push([r.h, N(r.p), N(r.q)]);
     const items = ids.map(id => {
       const m = meta[id] || {}, l = L[id];
       return {
-        id, name: m.name || `Item ${id}`, cls: m.cls || '', sub: m.sub || '', ql: m.ql || 'COMMON',
+        id, name: m.name || `Item ${id}`, cls: m.cls || '', sub: m.sub || '', ql: m.ql || 'COMMON', rank: rk[id]?.rank || null, of: rk[id]?.of || null,
         listed: !!l, mp: N(l?.mp), min: N(l?.min), tq: N(l?.tq), n: N(l?.n), val: N(l?.val),
         depth: l?.depth || [], hist: Hh[id] || [],
       };

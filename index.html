@@ -97,6 +97,8 @@ td.it,th.it{position:sticky;left:0;background:var(--pn);z-index:1}
 .nm span{overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .nm small{display:block;color:var(--mu);font-weight:400;font-size:12px}
 .tile{flex:none;width:30px;height:30px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:800;border:1.5px solid;background:#0b0e11}
+.rk{display:inline-block;margin-left:6px;padding:0 6px;border-radius:5px;font-size:11.5px;font-weight:700;line-height:18px;vertical-align:1px;background:#2b323c;color:var(--sv)}
+.rk.r1{color:#e0a36a}.rk.r3{color:var(--gd)}
 .star{background:none;border:0;color:#4a525d;font-size:18px;width:36px;height:36px;margin:-8px -6px}
 .star.on{color:var(--gd)}
 .chg{font-weight:600}
@@ -204,6 +206,8 @@ function gs(c){const g=c/1e4;if(g>=1e6)return (g/1e6).toFixed(2)+'M g';if(g>=1e4
 function num(n){return n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e4?(n/1e3).toFixed(1)+'K':Math.round(n).toLocaleString('en-US')}
 function pct(v){if(v==null||!isFinite(v))return '<span class=mu>—</span>';const c=v>=0?'up':'dn';return `<span class="chg ${c}">${v>=0?'+':''}${v.toFixed(2)}%</span>`}
 function ini(n){return n.split(/[\s'-]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()}
+function rb(it){return it.rank?`<span class="rk r${it.rank}" title="Rank ${it.rank} of ${it.of}">★${it.rank}</span>`:''}
+function nm(it){return esc(it.name)+rb(it)}
 function tile(it){const c=QC[it.ql]||QC.COMMON;return `<span class=tile style="color:${c};border-color:${c}66">${esc(ini(it.name))}</span>`}
 
 // ---------- sample data ----------
@@ -243,13 +247,13 @@ function renderMode(){const m=$('#mode');m.classList.toggle('live',mode==='live'
  $('#subline').textContent=mode==='live'?`${reg} region · ${items.length} tracked item${items.length===1?'':'s'} · all realms share one market`:'Sample prices for a preview, shown when the live server can\'t be reached.';
  $('#note').textContent=mode==='live'?'Price is the average of the cheapest 5% of listed units, so one silly-priced listing can\'t move it. Market value ignores listings above 3× the going price. The server saves a snapshot every hour, shared by everyone who uses this site.':'Sample data, generated to look like a real month of trading.'}
 function renderTicker(){const top=items.filter(i=>i.price!=null&&i.listed!==false).sort((a,b)=>b.val-a.val).slice(0,16);
- const h=top.map(it=>`<button class=ti data-id="${esc(it.id)}"><span class=n>${esc(it.name)}</span>${money(it.price)} ${pct(it.c24)}</button>`).join('');$('#trk').innerHTML=h+h}
+ const h=top.map(it=>`<button class=ti data-id="${esc(it.id)}"><span class=n>${nm(it)}</span>${money(it.price)} ${pct(it.c24)}</button>`).join('');$('#trk').innerHTML=h+h}
 function renderCards(){const tv=items.reduce((s,i)=>s+i.val,0);let pv=0,ok=false;
  for(const it of items){if(it.c24!=null){ok=true;pv+=it.price/(1+it.c24/100)*it.qty}else pv+=it.val}
  const mc=ok?(tv/pv-1)*100:null;const w=items.filter(i=>i.c24!=null).sort((a,b)=>b.c24-a.c24);
  const gain=w.slice(0,3),lose=w.slice(-3).reverse();
  const avg=w.length?w.reduce((s,i)=>s+i.c24,0)/w.length:null;
- const lst=a=>a.length?a.map(it=>`<button class=r data-id="${esc(it.id)}"><span>${esc(it.name)}</span>${pct(it.c24)}</button>`).join(''):'<span class=mu>Needs 24h of history</span>';
+ const lst=a=>a.length?a.map(it=>`<button class=r data-id="${esc(it.id)}"><span>${nm(it)}</span>${pct(it.c24)}</button>`).join(''):'<span class=mu>Needs 24h of history</span>';
  $('#cards').innerHTML=`
  <div class=cd><div class=l>Total listed value</div><div class="v g">${gs(tv)}</div><div class=x>${pct(mc)} <span class=mu>24h</span></div></div>
  <div class=cd><div class=l>Average 24h move</div><div class=v>${avg==null?'—':`<span class="${avg>=0?'up':'dn'}">${avg>=0?'+':''}${avg.toFixed(2)}%</span>`}</div><div class="x mu">${w.filter(i=>i.c24>0).length} up · ${w.filter(i=>i.c24<0).length} down</div></div>
@@ -269,14 +273,14 @@ function renderTable(){
  if(cat==='All')rows.sort((a,b)=>watch.has(String(b.id))-watch.has(String(a.id)));
  $('#tb').innerHTML=rows.length?rows.map((it,i)=>{const w=watch.has(String(it.id));return `<tr class=row data-id="${esc(it.id)}">
  <td><button class="star${w?' on':''}" data-s="${esc(it.id)}" aria-label="${w?'Remove from':'Add to'} watchlist">★</button></td><td class=mu>${i+1}</td>
- <td class="L it"><div class=nm>${tile(it)}<span>${esc(it.name)}<small>${esc(it.cat)}</small></span></div></td>
+ <td class="L it"><div class=nm>${tile(it)}<span>${nm(it)}<small>${esc(it.cat)}</small></span></div></td>
  <td>${it.listed===false?'<span class=mu>Not listed</span>':money(it.price)}</td><td>${pct(it.c1)}</td><td>${pct(it.c24)}</td><td>${pct(it.c168)}</td><td>${num(it.qty)}</td><td class=g>${gs(it.val)}</td><td>${spark(it)}</td></tr>`}).join(''):
  `<tr><td colspan=10 class=empty>${cat==='Watchlist'?'Tap ★ on any item to pin it here.':items.length?'No items match.':'You\'re not tracking anything yet. Tap <b>+ Add items</b> to pick what to follow.'}</td></tr>`}
 
 // ---------- detail ----------
 function find(id){return items.find(i=>String(i.id)===String(id))}
 function openDetail(id){sel=find(id);if(!sel)return;const it=sel;
- $('#dTile').innerHTML=tile(it);$('#dName').textContent=it.name;$('#dName').style.color=QC[it.ql]||'';$('#dCat').textContent=it.cat;
+ $('#dTile').innerHTML=tile(it);$('#dName').innerHTML=nm(it);$('#dName').style.color=QC[it.ql]||'';$('#dCat').textContent=it.cat+(it.rank?` · Rank ${it.rank} of ${it.of}`:'')+(typeof it.id==='number'?` · Item ${it.id}`:'');
  $('#dPrice').innerHTML=money(it.price);$('#dChg').innerHTML=pct(it.c24)+' <span class=mu style="font-weight:400">24h</span>';
  const w=it.hist.slice(-168),hi=w.length?Math.max(...w.map(p=>p[1])):null,lo=w.length?Math.min(...w.map(p=>p[1])):null;$('#dRm').style.display=mode==='live'?'':'none';
  $('#dStats').innerHTML=[['Lowest listing',it.listed===false?'Not listed':money(it.min)],['Units listed',num(it.qty)],['Market value',`<span class=g>${gs(it.val)}</span>`],['7d high',money(hi)],['7d low',money(lo)],['7d change',pct(it.c168)]].map(([l,v])=>`<div class=st><div class=l>${l}</div><div class=v>${v}</div></div>`).join('');
@@ -320,7 +324,7 @@ function catOf(c,s){if(c==='Tradeskill')return TS[s]||'Reagents';return{Consumab
 const tracked=()=>LS.get('ahg.track',null);
 const setTracked=a=>LS.set('ahg.track',[...new Set(a.map(Number))]);
 async function getJ(url,opt){const r=await fetch(url,opt);let j;try{j=await r.json()}catch(e){throw new Error('server error ('+r.status+')')}if(!r.ok)throw new Error(j.error||('server error '+r.status));return j}
-function toItem(x){return{id:x.id,name:x.name,cat:catOf(x.cls,x.sub),ql:x.ql,hist:x.hist||[],min:x.min,depth:x.depth||[],dPlus:true,listed:x.listed,val0:x.val??0}}
+function toItem(x){return{id:x.id,rank:x.rank,of:x.of,name:x.name,cat:catOf(x.cls,x.sub),ql:x.ql,hist:x.hist||[],min:x.min,depth:x.depth||[],dPlus:true,listed:x.listed,val0:x.val??0}}
 async function loadLive(){if(busy)return;busy=true;$('#refresh').disabled=true;status('Loading prices…');
  try{let tr=tracked();const j=await getJ('/api/market?'+(tr?'ids='+tr.join(','):'popular=1'));
   if(!tr){tr=j.popular||[];setTracked(tr)}
@@ -330,7 +334,7 @@ async function loadLive(){if(busy)return;busy=true;$('#refresh').disabled=true;s
  }catch(e){status('');banner(e instanceof TypeError?'Couldn\'t reach the AH Glass server, so this is sample data.':'Couldn\'t load live prices: '+esc(e.message)+'. Showing sample data.');if(mode!=='live'){items=demo();render()}}
  busy=false;$('#refresh').disabled=false}
 function addRow(x){const on=(tracked()||[]).includes(x.id);
- return `<div class=ar><div class=nm>${tile({name:x.name||'Item '+x.id,ql:x.ql})}<span>${esc(x.name||'Item '+x.id)}<small>${x.listed?money(x.mp)+' · '+num(x.n)+' listings':'Not on the AH right now'}</small></span></div><span></span><button class=add data-a="${x.id}" ${on?'disabled':''}>${on?'Tracking':'+ Add'}</button></div>`}
+ return `<div class=ar><div class=nm>${tile({name:x.name||'Item '+x.id,ql:x.ql})}<span>${esc(x.name||'Item '+x.id)}${rb(x)}<small>${x.listed?money(x.mp)+' · '+num(x.n)+' listings':'Not on the AH right now'}</small></span></div><span></span><button class=add data-a="${x.id}" ${on?'disabled':''}>${on?'Tracking':'+ Add'}</button></div>`}
 async function openAdd(){$('#add').classList.add('on');document.body.style.overflow='hidden';$('#aq').value='';$('#ares').innerHTML='';
  if(mode!=='live'){$('#amsg').textContent='Adding items works once live prices load from the server.';$('#asug').innerHTML='';return}
  $('#amsg').textContent='';$('#aq').focus();$('#asug').innerHTML='<div class=mu style="padding:10px 0">Loading…</div>';
