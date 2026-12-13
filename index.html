@@ -141,6 +141,11 @@ td.it,th.it{position:sticky;left:0;background:var(--pn);z-index:1}
 #chart text{fill:var(--mu);font-size:11px}
 #tip{position:absolute;pointer-events:none;background:#0b0e11ee;border:1px solid var(--ln);border-radius:8px;padding:7px 10px;font-size:12.5px;display:none;white-space:nowrap}
 h3{font-size:15px;margin:20px 0 4px}
+.al{background:var(--pn2);border-radius:10px;padding:12px;margin:0 0 16px;display:grid;gap:8px;font-size:13.5px}
+.alr{display:flex;gap:8px;flex-wrap:wrap}
+.alr input{flex:1 1 140px;min-height:42px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);padding:0 12px;font-size:16px}
+#alMsg{font-size:13px}
+.tg{color:var(--gd)}
 .dp{display:grid;gap:3px;margin-top:8px}
 .dr{display:grid;grid-template-columns:90px 1fr 80px;gap:10px;align-items:center;font-size:12.5px}
 .dr .b{height:16px;border-radius:3px;background:var(--gd)}
@@ -151,6 +156,11 @@ h3{font-size:15px;margin:20px 0 4px}
   <div class="mh"><div id="dTile"></div><div><h2 id="dName"></h2><div class="mu" id="dCat" style="font-size:13px"></div></div><button class="btn" id="dRm" style="margin-left:auto">Stop tracking</button><button class="x" id="dX" aria-label="Close" style="margin-left:0">×</button></div>
   <div class="big"><span class="p" id="dPrice"></span><span class="chg" id="dChg"></span></div>
   <div class="stats" id="dStats"></div>
+  <form class="al" id="dAl">
+   <label for="alIn">Ping Discord when the price is under</label>
+   <div class="alr"><input id="alIn" inputmode="decimal" autocomplete="off" placeholder="e.g. 8g 50s"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" id="alClr">Clear</button></div>
+   <div id="alMsg" class="mu" role="status"></div>
+  </form>
   <div class="ctl">
    <div class="seg" id="rng"><button data-r="24h">24H</button><button data-r="7d">7D</button><button data-r="30d">30D</button></div>
    <div class="seg" id="ctp"><button data-c="line">Line</button><button data-c="candle">Candles</button></div>
@@ -275,7 +285,7 @@ function renderTable(){
  if(cat==='All')rows.sort((a,b)=>watch.has(String(b.id))-watch.has(String(a.id)));
  $('#tb').innerHTML=rows.length?rows.map((it,i)=>{const w=watch.has(String(it.id));return `<tr class=row data-id="${esc(it.id)}">
  <td><button class="star${w?' on':''}" data-s="${esc(it.id)}" aria-label="${w?'Remove from':'Add to'} watchlist">★</button></td><td class=mu>${i+1}</td>
- <td class="L it"><div class=nm>${tile(it)}<span>${nm(it)}<small>${esc(it.cat)}</small></span></div></td>
+ <td class="L it"><div class=nm>${tile(it)}<span>${nm(it)}<small>${esc(it.cat)}${it.target?` · <span class=tg>alert under ${gs(it.target)}</span>`:''}</small></span></div></td>
  <td>${it.listed===false?'<span class=mu>Not listed</span>':money(it.price)}</td><td>${pct(it.c1)}</td><td>${pct(it.c24)}</td><td>${pct(it.c168)}</td><td>${num(it.qty)}</td><td class=g>${gs(it.val)}</td><td>${spark(it)}</td></tr>`}).join(''):
  `<tr><td colspan=10 class=empty>${cat==='Watchlist'?'Tap ★ on any item to pin it here.':items.length?'No items match.':'You\'re not tracking anything yet. Tap <b>+ Add items</b> to pick what to follow.'}</td></tr>`}
 
@@ -288,6 +298,7 @@ function openDetail(id){sel=find(id);if(!sel)return;const it=sel;
  $('#dStats').innerHTML=[['Lowest listing',it.listed===false?'Not listed':money(it.min)],['Units listed',num(it.qty)],['Market value',`<span class=g>${gs(it.val)}</span>`],['7d high',money(hi)],['7d low',money(lo)],['7d change',pct(it.c168)]].map(([l,v])=>`<div class=st><div class=l>${l}</div><div class=v>${v}</div></div>`).join('');
  const mx=Math.max(1,...it.depth.map(d=>d[1]));
  $('#dDepth').innerHTML=it.depth.length?'':'<div class=mu style="padding:10px 0">Nothing listed right now.</div>';if(it.depth.length)$('#dDepth').innerHTML=it.depth.map(([p,v],i)=>`<div class=dr><span>${i===it.depth.length-1&&it.dPlus?'≥ ':''}${money(p)}</span><div><div class=b style="width:${Math.max(.5,v/mx*100).toFixed(1)}%;opacity:${(.25+.75*v/mx).toFixed(2)}"></div></div><span class=q>${num(v)}</span></div>`).join('');
+ $('#dAl').style.display=mode==='live'&&typeof it.id==='number'?'':'none';$('#alIn').value=it.target?gold(it.target):'';$('#alMsg').textContent=it.target?`Pings when the price goes under ${gold(it.target)}.`:'';
  setSeg();$('#det').classList.add('on');document.body.style.overflow='hidden';drawChart();$('#dX').focus()}
 function closeOv(id){$(id).classList.remove('on');document.body.style.overflow='';$('#tip').style.display='none'}
 function setSeg(){for(const b of document.querySelectorAll('#rng button'))b.classList.toggle('on',b.dataset.r===range);for(const b of document.querySelectorAll('#ctp button'))b.classList.toggle('on',b.dataset.c===ctype)}
@@ -326,7 +337,7 @@ function catOf(c,s){if(c==='Tradeskill')return TS[s]||'Reagents';return{Consumab
 const tracked=()=>LS.get('ahg.track',null);
 const setTracked=a=>LS.set('ahg.track',[...new Set(a.map(Number))]);
 async function getJ(url,opt){const r=await fetch(url,opt);let j;try{j=await r.json()}catch(e){throw new Error('server error ('+r.status+')')}if(!r.ok)throw new Error(j.error||('server error '+r.status));return j}
-function toItem(x){return{id:x.id,rank:x.rank,of:x.of,name:x.name,cat:catOf(x.cls,x.sub),ql:x.ql,hist:x.hist||[],min:x.min,depth:x.depth||[],dPlus:true,listed:x.listed,val0:x.val??0}}
+function toItem(x){return{id:x.id,rank:x.rank,of:x.of,target:x.target,name:x.name,cat:catOf(x.cls,x.sub),ql:x.ql,hist:x.hist||[],min:x.min,depth:x.depth||[],dPlus:true,listed:x.listed,val0:x.val??0}}
 async function loadLive(){if(busy)return;busy=true;$('#refresh').disabled=true;status('Loading prices…');
  try{let tr=tracked();const j=await getJ('/api/market?'+(tr?'ids='+tr.join(','):'popular=1'));
   if(!tr){tr=j.popular||[];setTracked(tr)}
@@ -353,12 +364,22 @@ async function addItem(id){setTracked([...(tracked()||[]),id]);
  try{await getJ('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});const j=await getJ('/api/market?ids='+id);
   items=items.filter(i=>i.id!==id).concat(j.items.map(toItem));render()}
  catch(e){$('#amsg').textContent='Couldn’t add it: '+e.message}}
+function gold(c){const g=Math.floor(c/1e4),s=Math.floor(c%1e4/100),k=c%100;return [g?g+'g':'',s?s+'s':'',k?k+'c':''].filter(Boolean).join(' ')||'0g'}
+function parseGold(t){t=t.trim().toLowerCase().replace(/,/g,'');if(!t)return null;if(/^\d+(\.\d+)?$/.test(t))return Math.round(parseFloat(t)*1e4);
+ let c=0,ok=false;for(const [,n,u] of t.matchAll(/(\d+(?:\.\d+)?)\s*([gsc])/g)){ok=true;c+=parseFloat(n)*({g:1e4,s:100,c:1}[u])}return ok&&c>0?Math.round(c):NaN}
+async function saveAlert(target){const it=sel;if(!it)return;$('#alMsg').textContent='Saving…';
+ try{const j=await getJ('/api/alert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:it.id,target})});it.target=j.target;
+  $('#alMsg').textContent=j.target==null?'Alert removed.':j.alreadyBelow?`Saved. It's already under ${gold(j.target)}, so the next ping comes when it climbs back over and dips under again.`:`Saved. The Discord channel gets a ping when it goes under ${gold(j.target)}.`;
+  $('#alIn').value=j.target?gold(j.target):'';renderTable()}
+ catch(e){$('#alMsg').textContent='Couldn’t save: '+e.message}}
 function removeItem(id){setTracked((tracked()||[]).filter(x=>x!==+id));watch.delete(String(id));LS.set('ahg.watch',[...watch]);items=items.filter(i=>String(i.id)!==String(id));render();closeOv('#det')}
 
 // ---------- events ----------
 $('#openAdd').addEventListener('click',openAdd);$('#aX').addEventListener('click',()=>closeOv('#add'));
 $('#aq').addEventListener('input',e=>{clearTimeout(aT);const v=e.target.value.trim();aT=setTimeout(()=>search(v),400)});
 $('#add').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;addItem(+b.dataset.a);b.disabled=true;b.textContent='Tracking'});
+$('#dAl').addEventListener('submit',e=>{e.preventDefault();const c=parseGold($('#alIn').value);if(c==null){saveAlert(null);return}if(!isFinite(c)){$('#alMsg').textContent='Type a price like 8g, 8g 50s or 75s.';return}saveAlert(c)});
+$('#alClr').addEventListener('click',()=>saveAlert(null));
 $('#dRm').addEventListener('click',()=>{if(sel)removeItem(sel.id)});
 $('#refresh').addEventListener('click',()=>loadLive());
 $('#dX').addEventListener('click',()=>closeOv('#det'));

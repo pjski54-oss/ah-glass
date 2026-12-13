@@ -26,6 +26,7 @@ export async function GET(request) {
       ids.length ? sql`SELECT id, h, p, q FROM hist WHERE id = ANY(${ids}::int[]) AND h >= ${H - 720} ORDER BY id, h` : [],
       getMeta(ids),
     ]);
+    const tg = ids.length ? Object.fromEntries((await sql`SELECT id, target FROM alerts WHERE id = ANY(${ids}::int[])`).map(r => [r.id, Number(r.target)])) : {};
     const rk = await getRanks(Object.values(meta));
     const L = Object.fromEntries(latest.map(r => [r.id, r]));
     const Hh = {};
@@ -33,7 +34,7 @@ export async function GET(request) {
     const items = ids.map(id => {
       const m = meta[id] || {}, l = L[id];
       return {
-        id, name: m.name || `Item ${id}`, cls: m.cls || '', sub: m.sub || '', ql: m.ql || 'COMMON', rank: rk[id]?.rank || null, of: rk[id]?.of || null,
+        id, name: m.name || `Item ${id}`, cls: m.cls || '', sub: m.sub || '', ql: m.ql || 'COMMON', rank: rk[id]?.rank || null, of: rk[id]?.of || null, target: tg[id] || null,
         listed: !!l, mp: N(l?.mp), min: N(l?.min), tq: N(l?.tq), n: N(l?.n), val: N(l?.val),
         depth: l?.depth || [], hist: Hh[id] || [],
       };

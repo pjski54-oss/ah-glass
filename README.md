@@ -16,6 +16,7 @@ A CoinGlass-style World of Warcraft Auction House price tracker for retail commo
    - `BLIZZARD_CLIENT_ID`: your client ID
    - `BLIZZARD_CLIENT_SECRET`: your client secret
    - `BLIZZARD_REGION`: `us` (optional, `us` is the default)
+   - `DISCORD_WEBHOOK_URL`: for good-buy pings (see below)
 5. **Redeploy:** go to **Deployments**, open the menu on the newest one and choose **Redeploy**.
 6. Open the site's link. The first visit takes up to a minute while it downloads the first snapshot. Share the link with friends.
 
@@ -27,3 +28,15 @@ A CoinGlass-style World of Warcraft Auction House price tracker for retail commo
 - Price is the average of the cheapest 5% of listed units, so a silly 10-million-gold listing can't move it. Market value ignores listings above 3× the going price.
 - If the hourly schedule ever misses a run, the next visit to the site fetches fresh data itself.
 - The **Schedules** tab in the Vercel project shows each hourly run, and you can trigger one by hand there.
+
+## Discord pings
+
+1. In Discord, open the channel → **Edit Channel → Integrations → Webhooks → New Webhook**, then **Copy Webhook URL**.
+2. In Vercel, add it as `DISCORD_WEBHOOK_URL` under **Settings → Environment Variables**, then redeploy.
+3. On the site, tap an item and type a price in "Ping Discord when the price is under" (e.g. `8g 50s`).
+
+The channel gets a ping when:
+- an item's price goes under its target. It pings once, then again only after the price climbs back over and dips under again.
+- a tracked item falls 15% or more below its average for the last 6 hours. It won't repeat within 6 hours unless it falls another 10%. Set `DROP_PCT` to change the 15%.
+
+Both checks use the average of the cheapest 5% of units, so a single cheap bait listing doesn't set them off. Anyone with the site link can set targets.
