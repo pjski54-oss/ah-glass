@@ -40,3 +40,7 @@ The channel gets a ping when:
 - a tracked item falls 15% or more below its average for the last 6 hours. It won't repeat within 6 hours unless it falls another 10%. Set `DROP_PCT` to change the 15%.
 
 Both checks use the average of the cheapest 5% of units, so a single cheap bait listing doesn't set them off. Anyone with the site link can set targets.
+
+## Install as an app (Android)
+
+Open the site in Chrome on your phone and tap **Install app** (the button at the top of the page, or Chrome's menu → **Install app** / **Add to Home screen**). It gets its own icon and opens full screen. Updates arrive on their own when you push changes to GitHub.

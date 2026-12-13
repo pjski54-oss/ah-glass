@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AH Glass</title>
 <meta name="claude:search" content="A shared, dark, crypto-exchange style dashboard for World of Warcraft Auction House commodity prices, modelled on market trackers like CoinGlass. People scan a scrolling price ticker, top gainers and losers, and a sortable market table with sparklines, then open any item for a price chart with line or candle views and a wall of listings by price. Live hourly prices come from Blizzard through the site's own server; each visitor picks the items they follow.">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b0e11">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" href="/icons/favicon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -43,6 +50,7 @@ header{border-bottom:1px solid var(--ln);background:var(--bg);position:sticky;to
   <span class="pill" id="mode"><span class="dot"></span><span id="modeTxt">Sample data</span></span>
   <span id="status" role="status"></span>
   <span class="sp"></span>
+  <button class="btn pri" id="install" hidden>Install app</button>
   <button class="btn" id="refresh">Refresh</button>
  </div>
 </header>
@@ -394,6 +402,13 @@ $('#rng').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('#ctp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ctype=b.dataset.c;setSeg();drawChart()});
 const ch=$('#chart');ch.addEventListener('pointermove',hover);ch.addEventListener('pointerdown',hover);ch.addEventListener('pointerleave',unhover);
 const chartRO=new ResizeObserver(()=>drawChart());chartRO.observe(ch);
+
+// ---------- installable app ----------
+let installEv=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;$('#install').hidden=false});
+addEventListener('appinstalled',()=>{installEv=null;$('#install').hidden=true});
+$('#install').addEventListener('click',async()=>{if(!installEv)return;installEv.prompt();try{await installEv.userChoice}catch(e){}installEv=null;$('#install').hidden=true});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('/sw.js').catch(()=>{});
 
 cat=LS.get('ahg.cat','All');
 render();
