@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Squad · AH Glass</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="/icons/favicon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0e11;--pn:#14181d;--pn2:#1b2027;--ln:#252b33;--ink:#eaecef;--mu:#848e9c;--up:#0ecb81;--dn:#f6465d;--gd:#f0b90b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gd);outline-offset:2px}
+.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mu)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+.btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--ln);background:var(--pn2);font-weight:600;font-size:14px;display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:#3a424d}
+.btn.pri{background:var(--gd);color:#16120a;border-color:var(--gd)}
+header{border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:5;background:var(--bg)}
+.hd{display:flex;align-items:center;gap:12px;min-height:60px;flex-wrap:wrap;padding-block:8px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.logo b{color:var(--gd)}
+.sp{flex:1}
+#status{font-size:13px;color:var(--gd)}
+h1{font-size:22px;margin:20px 0 2px;letter-spacing:-.02em}
+.sub{color:var(--mu);font-size:14px;margin:0 0 16px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.seg{display:inline-flex;border:1px solid var(--ln);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--pn2);padding:0 12px;min-height:36px;font-size:13px;font-weight:600;color:var(--mu)}
+.seg button.on{background:var(--gd);color:#16120a}
+form.add{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px;padding:12px;border:1px solid var(--ln);border-radius:12px;background:var(--pn)}
+form.add input{flex:1 1 140px;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--ln);background:var(--bg)}
+.err{color:var(--dn);font-size:13px;width:100%;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;padding-bottom:40px}
+.card{position:relative;border:1px solid var(--ln);border-left:4px solid var(--cc,var(--gd));border-radius:12px;background:var(--pn);padding:14px 14px 12px}
+.top{display:flex;align-items:baseline;gap:8px}
+.rank{font-weight:800;color:var(--mu);font-size:13px;width:22px}
+.nm{font-weight:800;font-size:17px;color:var(--cc)}
+.rl{color:var(--mu);font-size:12.5px;margin-left:30px}
+.x{position:absolute;top:8px;right:8px;border:0;background:none;color:var(--mu);font-size:18px;line-height:1;padding:6px;border-radius:6px}
+.x:hover{color:var(--dn);background:var(--pn2)}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:12px 0 10px}
+.st{background:var(--pn2);border-radius:8px;padding:7px 9px}
+.st .l{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
+.st .v{font-weight:700;font-size:16px}
+.st .d{font-size:12px;font-weight:600;margin-left:4px}
+.vault{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.vrow{display:flex;align-items:center;gap:8px}
+.vrow .l{width:52px;color:var(--mu)}
+.pips{display:flex;gap:4px}
+.pip{width:22px;height:8px;border-radius:3px;background:#2a313a}
+.pip.on{background:var(--up)}
+.vrow .n{color:var(--mu);font-size:12px}
+.foot{display:flex;justify-content:space-between;font-size:12px;color:var(--mu);margin-top:10px}
+.empty{text-align:center;color:var(--mu);padding:40px 10px;border:2px dashed #3a424d;border-radius:14px}
+.note{color:var(--mu);font-size:12.5px;margin:-4px 0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap hd">
+  <a class="logo" href="/"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="#f0b90b"/><circle cx="13" cy="13" r="7.5" fill="none" stroke="#7a5a00" stroke-width="1.6"/><path d="M8.5 15.5l3-3 2 2 4-4.5" fill="none" stroke="#7a5a00" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>AH <b>Glass</b></a>
+  <span class="mu">Squad</span>
+  <span id="status" role="status"></span>
+  <span class="sp"></span>
+  <a class="btn" href="/">Market</a>
+  <a class="btn" href="/me.html">My gold</a>
+  <button class="btn" id="refresh">Refresh</button>
+ </div>
+</header>
+
+<main class="wrap">
+ <h1 id="title">Squad</h1>
+ <p class="sub" id="reset"></p>
+
+ <form class="add" id="add" autocomplete="off">
+  <input id="nm" placeholder="Character name" aria-label="Character name" maxlength="12" required>
+  <input id="rl" placeholder="Realm (e.g. Area 52)" aria-label="Realm" maxlength="40" required>
+  <button class="btn pri" type="submit" id="addBtn">Add</button>
+  <p class="err" id="err" hidden></p>
+ </form>
+
+ <div class="bar">
+  <span class="mu" style="font-size:13px">Sort by</span>
+  <div class="seg" id="sort" role="group" aria-label="Sort by">
+   <button data-k="ilvl" class="on">Item level</button><button data-k="io">M+ rating</button><button data-k="keys">Keys this week</button>
+  </div>
+ </div>
+ <p class="note">Vault slots are worked out from Raider.IO keys and raid kills since reset, so they can be off by one. Updates hourly.</p>
+
+ <div class="grid" id="grid"></div>
+</main>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CC={'Death Knight':'#c41e3a','Demon Hunter':'#a330c9',Druid:'#ff7c0a',Evoker:'#33937f',Hunter:'#aad372',Mage:'#3fc7eb',Monk:'#00ff98',Paladin:'#f48cba',Priest:'#ffffff',Rogue:'#fff468',Shaman:'#0070dd',Warlock:'#8788ee',Warrior:'#c69b6d'};
+let data=null, key=(()=>{try{return localStorage.getItem('squadSort')||'ilvl'}catch(e){return 'ilvl'}})();
+
+const ago=t=>{if(!t)return '';const m=Math.round((Date.now()-t)/6e4);if(m<60)return m+'m ago';const h=Math.round(m/60);if(h<48)return h+'h ago';return Math.round(h/24)+'d ago'};
+const delta=(v,dp=0)=>v>0?`<span class="d up">▲${(+v).toFixed(dp)}</span>`:v<0?`<span class="d dn">▼${Math.abs(v).toFixed(dp)}</span>`:'';
+const pips=(n,max)=>`<span class="pips">${[0,1,2].map(i=>`<span class="pip${i<n?' on':''}"></span>`).join('')}</span>`;
+
+function render(){
+ if(!data)return;
+ $('#reset').textContent=`Week of ${new Date(data.weekStart).toLocaleDateString(undefined,{month:'short',day:'numeric'})} · resets ${new Date(data.nextReset).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})}`;
+ document.querySelectorAll('#sort button').forEach(b=>b.classList.toggle('on',b.dataset.k===key));
+ const list=[...data.chars].sort((a,b)=>(b[key]-a[key])||(b.ilvl-a.ilvl));
+ if(!list.length){$('#grid').innerHTML='<div class="empty">No one here yet. Add your character above, then share the link with the squad.</div>';return}
+ $('#grid').innerHTML=list.map((c,i)=>`
+ <article class="card" style="--cc:${CC[c.cls]||'#f0b90b'}">
+  <button class="x" data-id="${esc(c.id)}" data-n="${esc(c.name)}" aria-label="Remove ${esc(c.name)}">×</button>
+  <div class="top"><span class="rank">#${i+1}</span><span class="nm">${esc(c.name)}</span><span class="mu" style="font-size:13px">${esc(c.spec)} ${esc(c.cls)}</span></div>
+  <div class="rl">${esc(c.realm)}${c.lvl?` · ${c.lvl}`:''}</div>
+  <div class="stats">
+   <div class="st"><div class="l">Item lvl</div><div class="v">${(+c.ilvl).toFixed(0)}${delta(c.dIlvl,1)}</div></div>
+   <div class="st"><div class="l">M+ rating</div><div class="v">${c.io.toLocaleString()}${delta(c.dIo)}</div></div>
+   <div class="st"><div class="l">Best key</div><div class="v">${c.best?'+'+c.best:'—'}</div></div>
+  </div>
+  <div class="vault">
+   <div class="vrow"><span class="l">Keys</span>${pips(c.mplusSlots)}<span class="n">${Math.min(c.keys,8)}/8 runs${c.topKey?` · top +${c.topKey}`:''}</span></div>
+   <div class="vrow"><span class="l">Raid</span>${pips(c.raidSlots)}<span class="n">${Math.min(c.raid,6)}/6 bosses</span></div>
+  </div>
+  <div class="foot"><span>${c.seen?'Online '+ago(c.seen):''}</span><span>Updated ${ago(c.at)}</span></div>
+ </article>`).join('');
+}
+
+async function load(){
+ $('#status').textContent='Loading…';
+ try{
+  const r=await fetch('/api/squad');const j=await r.json();
+  if(!r.ok)throw new Error(j.error||r.status);
+  data=j;render();$('#status').textContent='';
+ }catch(e){$('#status').textContent='Couldn\'t load: '+e.message}
+}
+
+$('#sort').addEventListener('click',e=>{const k=e.target.dataset?.k;if(!k)return;key=k;try{localStorage.setItem('squadSort',k)}catch(x){}render()});
+$('#refresh').addEventListener('click',load);
+$('#grid').addEventListener('click',async e=>{
+ const b=e.target.closest('.x');if(!b)return;
+ if(!confirm(`Remove ${b.dataset.n} from the squad?`))return;
+ await fetch('/api/squad?id='+encodeURIComponent(b.dataset.id),{method:'DELETE'});load();
+});
+$('#add').addEventListener('submit',async e=>{
+ e.preventDefault();const err=$('#err');err.hidden=true;
+ const name=$('#nm').value.trim(),realm=$('#rl').value.trim();
+ $('#addBtn').disabled=true;$('#addBtn').textContent='Checking…';
+ try{
+  const r=await fetch('/api/squad',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,realm})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);
+  $('#nm').value='';try{localStorage.setItem('squadRealm',realm)}catch(x){}
+  await load();
+ }catch(x){err.textContent=x.message;err.hidden=false}
+ finally{$('#addBtn').disabled=false;$('#addBtn').textContent='Add'}
+});
+try{const r=localStorage.getItem('squadRealm');if(r)$('#rl').value=r}catch(e){}
+load();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('/sw.js').catch(()=>{});
+</script>
+</body>
+</html>

@@ -2,15 +2,48 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "api/snapshot.js": {
-      "experimentalTriggers": [{ "type": "schedule/v1beta" }],
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ],
       "maxDuration": 300
     },
-    "api/market.js": { "maxDuration": 300 }
+    "api/market.js": {
+      "maxDuration": 300
+    },
+    "api/squad-refresh.js": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ],
+      "maxDuration": 300
+    },
+    "api/squad-recap.js": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ],
+      "maxDuration": 300
+    },
+    "api/squad.js": {
+      "maxDuration": 60
+    }
   },
   "schedules": {
     "snapshot": {
       "schedule": "10 * * * *",
       "function": "api/snapshot"
+    },
+    "squad": {
+      "schedule": "25 * * * *",
+      "function": "api/squad-refresh"
+    },
+    "squad-recap": {
+      "schedule": "0 2 * * 2",
+      "function": "api/squad-recap"
     }
   }
 }

@@ -43,6 +43,14 @@ The channel gets a ping when:
 
 The price checks use the average of the cheapest 5% of units, so a single cheap bait listing doesn't set them off. Anyone with the site link can set targets.
 
+## Squad
+
+Open **Squad** at the top of the page to see the friend group's characters side by side: item level, Mythic+ rating, best timed key, and this week's Great Vault progress (keys run and raid bosses killed). Anyone with the link can add a character by name and realm, or remove one. Arrows show the change since the weekly reset.
+
+- Characters refresh every hour (the `squad` schedule), and a visit catches up if a run was missed.
+- Blizzard has no Great Vault API, so vault slots come from Raider.IO's key runs and Blizzard's raid kills since reset. They can be off by one.
+- Discord gets a ping when someone times a higher key than their season best, and a weekly recap Monday 8 pm Central (Tuesday 02:00 UTC), before the US reset. Both use the same `DISCORD_WEBHOOK_URL`.
+
 ## Sync devices
 
 Press **Sync** at the top of the market page on your PC, then **Get a code**. On your phone, open **Sync** (or My gold) and type the code. Tracked items, ★ stars, the gold goal and My Gold then stay the same on both. Codes work once and expire after 10 minutes.
