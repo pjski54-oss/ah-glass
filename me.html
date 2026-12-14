@@ -65,6 +65,7 @@ header{border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:5;backgro
   <p>After you log out of WoW, it's at <code>World of Warcraft\_retail_\WTF\Account\&lt;ACCOUNT&gt;\SavedVariables\TradeSkillMaster.lua</code></p>
   <p>Your browser reads it and sends only your sales, buys, expired and cancelled auctions, gold and what you have listed. Other players' names, your guild and your TSM settings never leave your computer.</p>
   <label class="btn pri" for="file" style="margin-top:8px">Choose file</label>
+  <p style="margin-top:14px">Want it automatic? Upload once, then grab the auto-uploader further down the page.</p>
  </div>
 
 <style>
@@ -122,6 +123,8 @@ tbody tr:last-child td{border-bottom:0}
 .foot{font-size:12.5px;color:var(--mu);margin:22px 2px 12px}
 .priv{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:14px 16px;margin:10px 0 40px;display:grid;gap:10px;font-size:14px}
 .priv .row{display:flex;gap:8px;flex-wrap:wrap}
+.steps{margin:0;padding-left:20px;display:grid;gap:10px}
+.priv code{background:var(--bg);padding:2px 6px;border-radius:5px;font-size:12.5px;overflow-wrap:anywhere}
 .priv input{flex:1 1 260px;min-height:42px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);padding:0 12px;font-size:14px;color:var(--mu)}
 @media(max-width:600px){table{font-size:13px}}
 </style>
@@ -138,6 +141,17 @@ tbody tr:last-child td{border-bottom:0}
   <p class="sub">Sales, buys, expired and cancelled auctions.</p>
   <div class="tbl scroll"><table style="min-width:640px"><thead><tr><th class="L">When</th><th class="L">What</th><th class="L">Item</th><th>Units</th><th>Each</th><th>Total</th><th class="L">Character</th></tr></thead><tbody id="atb"></tbody></table></div>
   <button class="btn more" id="amore" hidden>Show more</button>
+
+  <h2 class="sec">Auto-upload</h2>
+  <div class="priv" id="auto">
+   <div>Skip the dragging: a small program on your PC uploads your TSM file every time WoW saves it (when you log out or <code>/reload</code>). It sends the same trimmed data as this page, and it has your private key built in, so keep the file to yourself.</div>
+   <ol class="steps">
+    <li><button class="btn pri" id="dl">Download the auto-uploader</button> <span class="mu" id="dlmsg"></span></li>
+    <li>Open the <b>Downloads</b> folder, click the address bar, type <code>cmd</code> and press Enter.</li>
+    <li>Type <code>python ah_glass_uploader.py --install</code> and press Enter. (On some PCs it's <code>py</code> instead of <code>python</code>.)</li>
+   </ol>
+   <div class="mu">It now runs hidden and starts with Windows. It finds WoW on its own; if it can't, run it with <code>--wow "D:\path\to\World of Warcraft"</code>. To turn it off: <code>python ah_glass_uploader.py --uninstall</code>.</div>
+  </div>
 
   <h2 class="sec">Your private link</h2>
   <div class="priv">
@@ -301,6 +315,12 @@ $('#pth').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');i
 $('#pmore').addEventListener('click',()=>{pAll=true;render()});
 $('#amore').addEventListener('click',()=>{aN+=60;renderActivity()});
 $('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#plink').value);$('#pmsg').textContent='Copied.'}catch(e){$('#plink').select();$('#pmsg').textContent='Press Ctrl+C to copy.'}});
+$('#dl').addEventListener('click',async()=>{try{
+ if(!key){key=newKey();LS.set('ahg.mykey',key);setLink()}
+ const r=await fetch('/uploader.py',{cache:'no-store'});if(!r.ok)throw new Error('download failed ('+r.status+')');
+ const txt=(await r.text()).replace('"__KEY__"',JSON.stringify(key)).replace('"__SITE__"',JSON.stringify(location.origin));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/x-python'}));a.download='ah_glass_uploader.py';document.body.appendChild(a);a.click();a.remove();
+ $('#dlmsg').textContent='Saved as ah_glass_uploader.py'}catch(e){$('#dlmsg').textContent='Couldn’t download: '+e.message}});
 let armed=false;
 $('#forget').addEventListener('click',async()=>{if(!armed){armed=true;$('#forget').textContent='Tap again to delete everything';setTimeout(()=>{armed=false;$('#forget').textContent='Delete my data from the site'},5000);return}
  try{await getJ('/api/mygold',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,data:null})});LS.del('ahg.mykey');key=null;D=null;location.reload()}catch(e){$('#pmsg').textContent='Couldn’t delete: '+e.message}});
