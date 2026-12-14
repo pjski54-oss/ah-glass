@@ -1,4 +1,4 @@
-// AH Glass device sync: tracked items, watchlist stars and the gold goal follow your
+// The Vault device sync: tracked items, watchlist stars and the gold goal follow your
 // private key (the same one My Gold uses) to every device you link with a code.
 window.AHSync = (() => {
   const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d } catch (e) { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} }, del(k) { try { localStorage.removeItem(k) } catch (e) {} } };

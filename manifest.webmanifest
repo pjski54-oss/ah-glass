@@ -1,7 +1,7 @@
 {
-  "name": "AH Glass",
-  "short_name": "AH Glass",
-  "description": "WoW Auction House commodity prices, charts and alerts.",
+  "name": "The Vault",
+  "short_name": "The Vault",
+  "description": "WoW gold, Auction House prices, alerts and your squad's weekly progress.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

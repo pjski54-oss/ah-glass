@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AH Glass</title>
+<title>The Vault</title>
 <meta name="claude:search" content="A shared, dark, crypto-exchange style dashboard for World of Warcraft Auction House commodity prices, modelled on market trackers like CoinGlass. People scan a scrolling price ticker, top gainers and losers, and a sortable market table with sparklines, then open any item for a price chart with line or candle views and a wall of listings by price. Live hourly prices come from Blizzard through the site's own server; each visitor picks the items they follow.">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0b0e11">
@@ -46,7 +46,7 @@ header{border-bottom:1px solid var(--ln);background:var(--bg);position:sticky;to
 </style>
 <header>
  <div class="wrap hd">
-  <div class="logo"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="#f0b90b"/><circle cx="13" cy="13" r="7.5" fill="none" stroke="#7a5a00" stroke-width="1.6"/><path d="M9.5 15.5l3-6 3 6" fill="none" stroke="#7a5a00" stroke-width="1.8" stroke-linejoin="round"/></svg>AH <b>Glass</b></div>
+  <div class="logo"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="#f0b90b"/><circle cx="13" cy="13" r="7.5" fill="none" stroke="#7a5a00" stroke-width="1.4"/><path d="M14.32 14.32L16.89 16.89M11.68 14.32L9.11 16.89M11.68 11.68L9.11 9.11M14.32 11.68L16.89 9.11" stroke="#7a5a00" stroke-width="1.5" stroke-linecap="round"/><circle cx="13" cy="13" r="2" fill="#7a5a00"/></svg>The <b>Vault</b></div>
   <span class="pill" id="mode"><span class="dot"></span><span id="modeTxt">Sample data</span></span>
   <span id="status" role="status"></span>
   <span class="sp"></span>
@@ -433,7 +433,7 @@ function hover(e){if(!geo)return;const svg=$('#chart'),r=svg.getBoundingClientRe
  tip.style.display='block';const sx=px*r.width/geo.W;tip.style.left=Math.min(Math.max(0,sx+12),r.width-tip.offsetWidth)+'px';tip.style.top='8px'}
 function unhover(){$('#tip').style.display='none';const a=$('#xh'),b=$('#xd');if(a)a.setAttribute('visibility','hidden');if(b)b.setAttribute('visibility','hidden')}
 
-// ---------- live data (from the AH Glass server) ----------
+// ---------- live data (from The Vault's server) ----------
 const status=t=>{$('#status').textContent=t};
 function banner(h){const b=$('#ban');b.innerHTML=h;b.classList.toggle('on',!!h)}
 const TS={'Herb':'Herbs','Metal & Stone':'Ore','Leather':'Leather','Cloth':'Cloth','Enchanting':'Enchanting','Cooking':'Fish & Meat','Jewelcrafting':'Gems','Inscription':'Inscription','Parts':'Parts','Elemental':'Elemental'};
@@ -451,7 +451,7 @@ async function loadLive(){if(busy)return;busy=true;$('#refresh').disabled=true;s
   REG=j.region||'us';items=j.items.map(toItem);token=toToken(j.token);mode='live';lastLive=j.updatedAt||Date.now();banner('');status('');render();
   if(!items.length){banner('Pick the items you want to follow. Tap <b>+ Add items</b> to search by name.');openAdd()}
   else{const hrs=new Set(items.flatMap(i=>i.hist.map(p=>p[0]))).size;if(hrs<25)banner(`Prices are live. The site has saved <b>${hrs}</b> hourly snapshot${hrs===1?'':'s'} for these items so far, so the 24h and 7d columns fill in over the next day.`)}
- }catch(e){status('');banner(e instanceof TypeError?'Couldn\'t reach the AH Glass server, so this is sample data.':'Couldn\'t load live prices: '+esc(e.message)+'. Showing sample data.');if(mode!=='live'){items=demo();render()}}
+ }catch(e){status('');banner(e instanceof TypeError?'Couldn\'t reach The Vault's server, so this is sample data.':'Couldn\'t load live prices: '+esc(e.message)+'. Showing sample data.');if(mode!=='live'){items=demo();render()}}
  busy=false;$('#refresh').disabled=false}
 function addRow(x){const on=(tracked()||[]).includes(x.id);
  return `<div class=ar><div class=nm>${tile({name:x.name||'Item '+x.id,ql:x.ql})}<span>${esc(x.name||'Item '+x.id)}${rb(x)}<small>${x.listed?money(x.mp)+' · '+num(x.n)+' listings':'Not on the AH right now'}</small></span></div><span></span><button class=add data-a="${x.id}" ${on?'disabled':''}>${on?'Tracking':'+ Add'}</button></div>`}

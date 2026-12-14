@@ -1,6 +1,6 @@
-// AH Glass service worker: lets the app install and open offline.
+// The Vault service worker: lets the app install and open offline.
 // The page itself loads fresh from the network when it can; prices (/api) are never cached.
-const CACHE = 'ahg-v1';
+const CACHE = 'ahg-v2';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', e => {

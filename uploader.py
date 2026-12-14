@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AH Glass auto-uploader.
+"""The Vault auto-uploader (formerly AH Glass).
 
 Watches your TradeSkillMaster.lua and sends your gold, sales, buys, expired and cancelled
 auctions to your private My Gold page whenever WoW saves the file (logout or /reload).

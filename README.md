@@ -1,4 +1,6 @@
-# AH Glass
+# The Vault
+
+*(Formerly AH Glass. The repository and web address keep the old name.)*
 
 A CoinGlass-style World of Warcraft Auction House price tracker for retail commodities, shared with friends at one link.
 
