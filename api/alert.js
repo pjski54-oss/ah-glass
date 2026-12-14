@@ -1,6 +1,6 @@
 // POST /api/alert {"id": 210796, "target": 80000}  → ping Discord when the price goes under 8g.
 // POST /api/alert {"id": 210796, "target": null}   → remove the alert.
-import { ensureSchema, sql, trackItem, json, fail } from '../lib/core.js';
+import { ensureSchema, sql, trackItem, pingTargetNow, json, fail } from '../lib/core.js';
 
 export async function POST(request) {
   try {
@@ -17,11 +17,11 @@ export async function POST(request) {
     const known = await sql`SELECT 1 FROM latest WHERE id = ${n} UNION SELECT 1 FROM items WHERE id = ${n} LIMIT 1`;
     if (!known.length) return json({ error: 'Unknown item' }, 404);
     await trackItem(n);
-    const cur = await sql`SELECT mp FROM latest WHERE id = ${n}`;
-    // If it's already under the target, count it as already pinged so you only hear about new drops under it.
-    const below = cur.length ? Number(cur[0].mp) <= t : false;
-    await sql`INSERT INTO alerts (id, target, below) VALUES (${n}, ${t}, ${below})
-      ON CONFLICT (id) DO UPDATE SET target = EXCLUDED.target, below = EXCLUDED.below`;
-    return json({ ok: true, target: t, alreadyBelow: below });
+    await sql`INSERT INTO alerts (id, target) VALUES (${n}, ${t}) ON CONFLICT (id) DO UPDATE SET target = EXCLUDED.target`;
+    await sql`DELETE FROM pinged WHERE id = ${n} AND kind = 'target'`;
+    // Already under the new target? Ping now, so you know it works.
+    let pinged = false, pingError = null;
+    try { pinged = await pingTargetNow(n, t); } catch (e) { pingError = String(e?.message || e); }
+    return json({ ok: true, target: t, pinged, pingError });
   } catch (e) { return fail(e); }
 }

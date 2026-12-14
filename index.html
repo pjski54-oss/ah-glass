@@ -377,7 +377,7 @@ function parseGold(t){t=t.trim().toLowerCase().replace(/,/g,'');if(!t)return nul
  let c=0,ok=false;for(const [,n,u] of t.matchAll(/(\d+(?:\.\d+)?)\s*([gsc])/g)){ok=true;c+=parseFloat(n)*({g:1e4,s:100,c:1}[u])}return ok&&c>0?Math.round(c):NaN}
 async function saveAlert(target){const it=sel;if(!it)return;$('#alMsg').textContent='Saving…';
  try{const j=await getJ('/api/alert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:it.id,target})});it.target=j.target;
-  $('#alMsg').textContent=j.target==null?'Alert removed.':j.alreadyBelow?`Saved. It's already under ${gold(j.target)}, so the next ping comes when it climbs back over and dips under again.`:`Saved. The Discord channel gets a ping when it goes under ${gold(j.target)}.`;
+  $('#alMsg').textContent=j.target==null?'Alert removed.':j.pinged?`Saved. It's already under ${gold(j.target)}, so a ping just went to Discord.`:j.pingError?`Saved, but Discord didn't get the ping: ${j.pingError}`:`Saved. The Discord channel gets a ping when it goes under ${gold(j.target)}.`;
   $('#alIn').value=j.target?gold(j.target):'';renderTable()}
  catch(e){$('#alMsg').textContent='Couldn’t save: '+e.message}}
 function removeItem(id){setTracked((tracked()||[]).filter(x=>x!==+id));watch.delete(String(id));LS.set('ahg.watch',[...watch]);items=items.filter(i=>String(i.id)!==String(id));render();closeOv('#det')}
