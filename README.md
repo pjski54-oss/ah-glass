@@ -49,7 +49,7 @@ Open **Squad** at the top of the page to see the friend group's characters side 
 
 - Characters refresh every hour (the `squad` schedule), and a visit catches up if a run was missed.
 - Blizzard has no Great Vault API, so vault slots come from Raider.IO's key runs and Blizzard's raid kills since reset. They can be off by one.
-- Discord gets a ping when someone times a higher key than their season best, and a weekly recap Monday 8 pm Central (Tuesday 02:00 UTC), before the US reset. Both use the same `DISCORD_WEBHOOK_URL`.
+- Discord gets a ping when someone times a higher key than their season best, and a weekly recap Monday around 8:25 pm Central (Tuesday 02:25 UTC, during the hourly squad job), before the US reset. Both use the same `DISCORD_WEBHOOK_URL`.
 
 ## Sync devices
 
