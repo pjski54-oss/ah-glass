@@ -80,8 +80,12 @@ h1{font-size:clamp(24px,4vw,34px);line-height:1.1;letter-spacing:-.02em;margin:2
 .cd .x{font-size:13px;margin-top:2px}
 .cd.tk{text-align:left;cursor:pointer;color:inherit;font:inherit;border-color:#b54cff55;background:linear-gradient(180deg,#b54cff14,var(--pn))}
 .cd.mv .lst{display:grid;gap:6px;margin-top:8px;font-size:14px}
-.cd.mv .r{display:flex;justify-content:space-between;gap:8px;cursor:pointer;background:none;border:0;padding:0;text-align:left}
-.cd.mv .r span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cd{min-width:0}
+.cd.mv .r{display:flex;justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer;background:none;border:0;padding:0;text-align:left;width:100%;min-width:0;color:inherit;font:inherit}
+.cd.mv .r span:first-child{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cd.mv .r .pc{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cd .v{overflow-wrap:anywhere}
+@media(max-width:600px){.cd.mv,.cd.av{grid-column:1/-1}}
 </style>
 <main class="wrap">
  <div class="ban" id="ban"></div>
@@ -306,11 +310,11 @@ function renderCards(){const tv=items.reduce((s,i)=>s+i.val,0);let pv=0,ok=false
  const mc=ok?(tv/pv-1)*100:null;const w=items.filter(i=>i.c24!=null).sort((a,b)=>b.c24-a.c24);
  const gain=w.slice(0,3),lose=w.slice(-3).reverse();
  const avg=w.length?w.reduce((s,i)=>s+i.c24,0)/w.length:null;
- const lst=a=>a.length?a.map(it=>`<button class=r data-id="${esc(it.id)}"><span>${nm(it)}</span>${pct(it.c24)}</button>`).join(''):'<span class=mu>Needs 24h of history</span>';
+ const lst=a=>a.length?a.map(it=>`<button class=r data-id="${esc(it.id)}"><span>${nm(it)}</span><span class=pc>${pct(it.c24)}</span></button>`).join(''):'<span class=mu>Needs 24h of history</span>';
  $('#cards').innerHTML=`
  ${token&&token.price?`<button class="cd tk" data-id="token"><div class=l>WoW Token</div><div class="v g">${gs(token.price)}</div><div class=x>${pct(token.c24)} <span class=mu>24h</span> · ${pct(token.c168)} <span class=mu>7d</span></div></button>`:''}
  <div class=cd><div class=l>Total listed value</div><div class="v g">${gs(tv)}</div><div class=x>${pct(mc)} <span class=mu>24h</span></div></div>
- <div class=cd><div class=l>Average 24h move</div><div class=v>${avg==null?'—':`<span class="${avg>=0?'up':'dn'}">${avg>=0?'+':''}${avg.toFixed(2)}%</span>`}</div><div class="x mu">${w.filter(i=>i.c24>0).length} up · ${w.filter(i=>i.c24<0).length} down</div></div>
+ <div class="cd av"><div class=l>Average 24h move</div><div class=v>${avg==null?'—':`<span class="${avg>=0?'up':'dn'}">${avg>=0?'+':''}${avg.toFixed(2)}%</span>`}</div><div class="x mu">${w.filter(i=>i.c24>0).length} up · ${w.filter(i=>i.c24<0).length} down</div></div>
  <div class="cd mv"><div class=l>Top gainers 24h</div><div class=lst>${lst(gain)}</div></div>
  <div class="cd mv"><div class=l>Top losers 24h</div><div class=lst>${lst(lose)}</div></div>`;
  $('#headline').textContent=avg==null?'Commodity market':`Market ${avg>=0?'up':'down'} ${Math.abs(avg).toFixed(1)}% today${gain[0]?`, led by ${gain[0].name}`:''}`}
