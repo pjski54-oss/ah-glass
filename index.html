@@ -161,6 +161,9 @@ h3{font-size:15px;margin:20px 0 4px}
 .dr{display:grid;grid-template-columns:90px 1fr 80px;gap:10px;align-items:center;font-size:12.5px}
 .dr .b{height:16px;border-radius:3px;background:var(--gd)}
 .dr .q{text-align:right;color:var(--mu)}
+.pst{background:var(--pn2);border-radius:10px;padding:12px;display:grid;gap:8px;font-size:13.5px;margin-top:6px}
+.pst .alr input{min-height:42px}
+.pst ul{margin:0;padding-left:18px;display:grid;gap:4px}
 .hm{display:grid;grid-template-columns:34px repeat(24,minmax(0,1fr));gap:2px;margin-top:10px;font-size:11px}
 .hm .c{height:16px;border-radius:2px;background:#1b2027}
 .hm .dl{color:var(--mu);line-height:16px}
@@ -180,10 +183,11 @@ h3{font-size:15px;margin:20px 0 4px}
    <div id="alMsg" class="mu" role="status"></div>
   </form>
   <div class="ctl">
-   <div class="seg" id="rng"><button data-r="24h">24H</button><button data-r="7d">7D</button><button data-r="30d">30D</button></div>
-   <div class="seg" id="ctp"><button data-c="line">Line</button><button data-c="candle">Candles</button></div>
+   <div class="seg" id="rng"><button data-r="24h">24H</button><button data-r="7d">7D</button><button data-r="30d">30D</button><button data-r="90d">90D</button></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><div class="seg" id="ctp"><button data-c="line">Line</button><button data-c="candle">Candles</button></div><div class="seg"><button id="fcBtn" aria-pressed="false" title="Shade where the price usually goes in the next 24 hours">Next 24h</button></div></div>
   </div>
   <div class="cw"><svg id="chart" role="img" aria-label="Price history chart"></svg><div id="tip"></div></div>
+  <div id="dPost"></div>
   <div id="dHeat"></div>
   <div id="dWall"><h3>Listings wall</h3>
   <div class="mu" style="font-size:13px">How much is listed at each price. Big bars are walls that cap how far the price can climb before sellers undercut.</div>
@@ -342,18 +346,41 @@ function openDetail(id){sel=find(id);if(!sel)return;const it=sel;
  const mx=Math.max(1,...it.depth.map(d=>d[1]));
  $('#dDepth').innerHTML=it.depth.length?'':'<div class=mu style="padding:10px 0">Nothing listed right now.</div>';if(it.depth.length)$('#dDepth').innerHTML=it.depth.map(([p,v],i)=>`<div class=dr><span>${i===it.depth.length-1&&it.dPlus?'≥ ':''}${money(p)}</span><div><div class=b style="width:${Math.max(.5,v/mx*100).toFixed(1)}%;opacity:${(.25+.75*v/mx).toFixed(2)}"></div></div><span class=q>${num(v)}</span></div>`).join('');
  $('#dAl').style.display=mode==='live'&&typeof it.id==='number'?'':'none';$('#alIn').value=it.target?gold(it.target):'';$('#alMsg').textContent=it.target?`Pings when the price goes under ${gold(it.target)}.`:'';
- setSeg();renderHeat(it);$('#det').classList.add('on');document.body.style.overflow='hidden';drawChart();$('#dX').focus()}
+ setSeg();renderPost(it);renderHeat(it);if(range==='90d')load90(it);$('#det').classList.add('on');document.body.style.overflow='hidden';drawChart();$('#dX').focus()}
 // Price by weekday and hour (your local time), each hour compared with the average of the 24 hours around it,
 // so a rising or falling trend doesn't paint whole days green or red.
 const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const DAYF=['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'];
 function hourName(h){return h===0?'12 AM':h<12?h+' AM':h===12?'12 PM':(h-12)+' PM'}
 function heat(it){const hs=it.hist.filter(p=>p[1]>0);if(hs.length<24*7*.6||hs[hs.length-1][0]-hs[0][0]<24*7)return null;
- const by=new Map(hs.map(p=>[p[0],p[1]])),cell=new Array(168).fill(0),cn=new Array(168).fill(0),hr=new Array(24).fill(0),hn=new Array(24).fill(0),dy=new Array(7).fill(0),dn=new Array(7).fill(0);
+ const by=new Map(hs.map(p=>[p[0],p[1]])),cell=new Array(168).fill(0),cq=new Array(168).fill(0),hq=new Array(24).fill(0),cn=new Array(168).fill(0),hr=new Array(24).fill(0),hn=new Array(24).fill(0),dy=new Array(7).fill(0),dn=new Array(7).fill(0);
  for(const [h,p] of hs){let s=0,n=0;for(let k=h-12;k<=h+12;k++){const v=by.get(k);if(v){s+=v;n++}}if(n<16)continue;
-  const r=p/(s/n)-1,d=new Date(h*36e5),wd=d.getDay(),ho=d.getHours();cell[wd*24+ho]+=r;cn[wd*24+ho]++;hr[ho]+=r;hn[ho]++;dy[wd]+=r;dn[wd]++}
+  const r=p/(s/n)-1,d=new Date(h*36e5),wd=d.getDay(),ho=d.getHours();cell[wd*24+ho]+=r;cq[wd*24+ho]+=r*r;cn[wd*24+ho]++;hr[ho]+=r;hq[ho]+=r*r;hn[ho]++;dy[wd]+=r;dn[wd]++}
  const avg=(a,n)=>a.map((v,i)=>n[i]?v/n[i]*100:null);
- return{cell:avg(cell,cn),hour:avg(hr,hn),day:avg(dy,dn),days:Math.round((hs[hs.length-1][0]-hs[0][0])/24)}}
+ const sd=(a,q,n)=>a.map((v,i)=>n[i]>1?Math.sqrt(Math.max(0,q[i]/n[i]-(v/n[i])**2))*100:null);
+ return{cell:avg(cell,cn),cellSd:sd(cell,cq,cn),hour:avg(hr,hn),hourSd:sd(hr,hq,hn),day:avg(dy,dn),days:Math.round((hs[hs.length-1][0]-hs[0][0])/24)}}
+// Where the price usually goes over the next 24 hours: the last day's average price, shaped by this item's
+// weekday-and-hour pattern, with a band one typical swing wide. A habit, not a prediction: patches and news break it.
+function forecast(it){const h=it.fcHeat!==undefined?it.fcHeat:(it.fcHeat=heat(it));if(!h)return null;const hs=it.hist,L=hs[hs.length-1][0];
+ const day=hs.filter(p=>p[0]>L-24);const base=day.reduce((s,p)=>s+p[1],0)/day.length,out=[];
+ for(let k=1;k<=24;k++){const t=L+k,d=new Date(t*36e5),i=d.getDay()*24+d.getHours();const r=h.cell[i]??h.hour[d.getHours()]??0,sd=h.cellSd[i]??h.hourSd[d.getHours()]??1;
+  const c=base*(1+r/100);out.push({t,c,lo:c*(1-sd/100),hi:c*(1+sd/100)})}return out}
+// Posting price: undercut the cheapest listing by 1c, see what's ahead of you and what you take home after the 5% cut.
+function wallOf(it){const d=it.depth||[];if(d.length<3)return null;const q=d.map(x=>x[1]).sort((a,b)=>a-b),med=q[Math.floor(q.length/2)],tot=q.reduce((s,x)=>s+x,0);
+ const i=d.findIndex((x,k)=>k>0&&x[1]>=Math.max(med*2.5,tot*.1));return i>0?{p:d[i][0],q:d[i][1]}:null}
+function renderPost(it){const el=$('#dPost');if(it.isToken||it.listed===false||!it.min){el.innerHTML='';return}
+ const st=LS.get('ahg.post',{})[it.id]||{},units=st.u||100,price=it.min>1?it.min-1:it.min;
+ el.innerHTML=`<h3>Posting price</h3><div class=pst><div class=alr><input id=pP inputmode=decimal autocomplete=off aria-label="Price each, in gold" value="${esc(String(+(price/1e4).toFixed(4)))}"><input id=pU inputmode=numeric autocomplete=off aria-label="Units to sell" value="${units}" style="flex:0 1 110px"></div><div class=mu style="font-size:12.5px">Price each in gold (starts 1c under the cheapest listing) · units to sell</div><div id=pOut></div></div>`;
+ const calc=()=>{const p=parseGold($('#pP').value),u=Math.max(0,Math.round(+$('#pU').value||0));const o=$('#pOut');
+  if(!(p>0)||!isFinite(p)){o.innerHTML='<span class=dn>Type a price like 8.5 for 8g 50s.</span>';return}
+  const m=LS.get('ahg.post',{});m[it.id]={u};LS.set('ahg.post',m);
+  const ahead=(it.depth||[]).filter(x=>x[0]<p).reduce((s,x)=>s+x[1],0),w=wallOf(it);
+  const li=[`You get <b>${money(p*.95)}</b> each after the 5% cut${u?`, <b class=g>${gs(p*.95*u)}</b> for ${num(u)}`:''}.`];
+  li.push(p<it.min?'You\'d be the cheapest listing, so buyers reach you first.':`About <b>${num(ahead)}</b> units are listed cheaper and sell before yours.`);
+  if(w)li.push(p>=w.p?`<span class=dn>You're above a wall of ${num(w.q)} units at ${money(w.p)}.</span> They all sell before you.`:`Next big wall: ${num(w.q)} units at ${money(w.p)}.`);
+  if(it.price&&p>it.price*1.15)li.push(`<span class=dn>That's ${Math.round((p/it.price-1)*100)}% over the going price</span> of ${money(it.price)}.`);
+  o.innerHTML=`<ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul>`};
+ $('#pP').addEventListener('input',calc);$('#pU').addEventListener('input',calc);calc()}
 function renderHeat(it){const el=$('#dHeat'),h=heat(it),tk=it.isToken;
  const title=tk?'Cheapest and priciest times':'Best time to sell';
  if(!h){el.innerHTML=`<h3>${title}</h3><div class=mu style="font-size:13px">Needs about a week of hourly prices for this item. It fills in on its own.</div>`;return}
@@ -368,25 +395,29 @@ function renderHeat(it){const el=$('#dHeat'),h=heat(it),tk=it.isToken;
   :`Sells highest around <b>${hourName(hiH)}</b> (${fp(h.hour[hiH])}) and on <b>${DAYF[hiD]}</b> (${fp(h.day[hiD])}). Cheapest to buy around ${hourName(loH)} (${fp(h.hour[loH])}) and on ${DAYF[loD]}.`;
  el.innerHTML=`<h3>${title}</h3><div class=hsum>${sum}</div><div class=hm role="img" aria-label="Price by weekday and hour">${g}</div><div class=hkey><span><i style="background:#0ecb81"></i>higher than that day's average</span><span><i style="background:#f6465d"></i>lower</span><span>Your local time · last ${h.days} days</span></div>`}
 function closeOv(id){$(id).classList.remove('on');document.body.style.overflow='';$('#tip').style.display='none'}
-function setSeg(){for(const b of document.querySelectorAll('#rng button'))b.classList.toggle('on',b.dataset.r===range);for(const b of document.querySelectorAll('#ctp button'))b.classList.toggle('on',b.dataset.c===ctype)}
-let geo=null;
+function setSeg(){const f=$('#fcBtn');f.classList.toggle('on',fc);f.setAttribute('aria-pressed',fc);for(const b of document.querySelectorAll('#rng button'))b.classList.toggle('on',b.dataset.r===range);for(const b of document.querySelectorAll('#ctp button'))b.classList.toggle('on',b.dataset.c===ctype)}
+let geo=null,fc=LS.get('ahg.fc',true);
 function drawChart(){const svg=$('#chart');if(!sel||!$('#det').classList.contains('on'))return;const W=svg.clientWidth||600,H=280;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
- const hrs={'24h':24,'7d':168,'30d':720}[range],hs=sel.hist,L=hs.length?hs[hs.length-1][0]:0,pts=hs.filter(p=>p[0]>L-hrs);
+ const hrs={'24h':24,'7d':168,'30d':720,'90d':2160}[range],hs=range==='90d'&&sel.h90?sel.h90:sel.hist,L=hs.length?hs[hs.length-1][0]:0,pts=hs.filter(p=>p[0]>L-hrs);
  if(pts.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">History fills in as hourly snapshots arrive</text>`;geo=null;return}
  const P={l:6,r:62,t:12,b:24},iw=W-P.l-P.r,ih=H-P.t-P.b;let ser;
- if(ctype==='candle'){const bs={'24h':1,'7d':4,'30d':24}[range],m=new Map();for(const p of pts){const k=Math.floor(p[0]/bs)*bs;let c=m.get(k);if(!c)m.set(k,c={t:k,o:p[1],h:p[1],l:p[1],c:p[1]});c.h=Math.max(c.h,p[1]);c.l=Math.min(c.l,p[1]);c.c=p[1]}
+ if(ctype==='candle'){const bs={'24h':1,'7d':4,'30d':24,'90d':24}[range],m=new Map();for(const p of pts){const k=Math.floor(p[0]/bs)*bs;let c=m.get(k);if(!c)m.set(k,c={t:k,o:p[1],h:p[1],l:p[1],c:p[1]});c.h=Math.max(c.h,p[1]);c.l=Math.min(c.l,p[1]);c.c=p[1]}
   ser=[...m.values()];for(let i=1;i<ser.length;i++)if(bs===1)ser[i].o=ser[i-1].c}
  else ser=pts.map(p=>({t:p[0],o:p[1],h:p[1],l:p[1],c:p[1]}));
- let mn=Math.min(...ser.map(s=>s.l)),mx=Math.max(...ser.map(s=>s.h));const pd=(mx-mn)*.08||mx*.02;mn-=pd;mx+=pd;
- const t0=ser[0].t,t1=ser[ser.length-1].t||t0+1,X=t=>P.l+(t1===t0?iw/2:(t-t0)/(t1-t0)*iw),Y=v=>P.t+(1-(v-mn)/(mx-mn))*ih;
+ const fcs=fc&&ctype==='line'&&(range==='24h'||range==='7d')&&!sel.isToken?forecast(sel):null;
+ let mn=Math.min(...ser.map(s=>s.l),...(fcs||[]).map(f=>f.lo)),mx=Math.max(...ser.map(s=>s.h),...(fcs||[]).map(f=>f.hi));const pd=(mx-mn)*.08||mx*.02;mn-=pd;mx+=pd;
+ const t0=ser[0].t,t1=fcs?fcs[fcs.length-1].t:(ser[ser.length-1].t||t0+1),X=t=>P.l+(t1===t0?iw/2:(t-t0)/(t1-t0)*iw),Y=v=>P.t+(1-(v-mn)/(mx-mn))*ih;
  let g='';for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4,y=Y(v);g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y}" y2="${y}" stroke="#252b33"/><text x="${W-P.r+8}" y="${y+4}">${gs(v)}</text>`}
  const fmt=t=>{const d=new Date(t*36e5);return range==='24h'?d.toLocaleTimeString([], {hour:'numeric'}):d.toLocaleDateString([], {month:'short',day:'numeric'})};
  for(let i=0;i<4;i++){const t=t0+(t1-t0)*(i+.5)/4;g+=`<text x="${X(t)}" y="${H-6}" text-anchor="middle">${fmt(t)}</text>`}
- for(const m of markers(t0,t1)){const x=X(m.t).toFixed(1);g+=`<line x1="${x}" x2="${x}" y1="${P.t}" y2="${P.t+ih}" stroke="${m.patch?'#f0b90b':'#3a424d'}" stroke-dasharray="${m.patch?'4 3':'2 4'}"/><text x="${+x+4}" y="${P.t+10}" style="fill:${m.patch?'#f0b90b':'#5c6570'};font-size:10.5px">${esc(m.label)}</text>`}
+ for(const m of markers(t0,t1)){const x=X(m.t).toFixed(1);g+=`<line x1="${x}" x2="${x}" y1="${P.t}" y2="${P.t+ih}" stroke="${m.patch?'#f0b90b':'#3a424d'}" stroke-dasharray="${m.patch?'4 3':'2 4'}"/>`+(m.patch||range!=='90d'?`<text x="${+x+4}" y="${P.t+10}" style="fill:${m.patch?'#f0b90b':'#5c6570'};font-size:10.5px">${esc(m.label)}</text>`:'')}
  const up=ser[ser.length-1].c>=ser[0].o,col=up?'#0ecb81':'#f6465d';
  if(ctype==='candle'){const bw=Math.max(1.5,Math.min(14,iw/ser.length*.65));for(const s of ser){const x=X(s.t),u=s.c>=s.o,c=u?'#0ecb81':'#f6465d',y1=Y(Math.max(s.o,s.c)),y2=Y(Math.min(s.o,s.c));g+=`<line x1="${x}" x2="${x}" y1="${Y(s.h)}" y2="${Y(s.l)}" stroke="${c}"/><rect x="${x-bw/2}" y="${y1}" width="${bw}" height="${Math.max(1,y2-y1)}" fill="${c}"/>`}}
  else{const d=ser.map((s,i)=>`${i?'L':'M'}${X(s.t).toFixed(1)},${Y(s.c).toFixed(1)}`).join('');
   g+=`<defs><linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="${d}L${X(t1)},${P.t+ih}L${X(t0)},${P.t+ih}Z" fill="url(#ar)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="1.8"/>`}
+ if(fcs){const lt=ser[ser.length-1],a=[{t:lt.t,c:lt.c,lo:lt.c,hi:lt.c},...fcs];
+  const band=a.map(f=>`${X(f.t).toFixed(1)},${Y(f.hi).toFixed(1)}`).join(' ')+' '+a.slice().reverse().map(f=>`${X(f.t).toFixed(1)},${Y(f.lo).toFixed(1)}`).join(' ');
+  g+=`<rect x="${X(lt.t)}" y="${P.t}" width="${X(t1)-X(lt.t)}" height="${ih}" fill="#ffffff" opacity=".025"/><polygon points="${band}" fill="#f0b90b" opacity=".14"/><polyline points="${a.map(f=>`${X(f.t).toFixed(1)},${Y(f.c).toFixed(1)}`).join(' ')}" fill="none" stroke="#f0b90b" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${X(lt.t)+6}" y="${P.t+ih-6}" style="fill:#f0b90b;font-size:10.5px">usual next 24h</text>`}
  const lc=ser[ser.length-1].c,ly=Y(lc);g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${ly}" y2="${ly}" stroke="${col}" stroke-dasharray="3 3" opacity=".7"/><rect x="${W-P.r+2}" y="${ly-9}" width="${P.r-4}" height="18" rx="3" fill="${col}"/><text x="${W-P.r+8}" y="${ly+4}" style="fill:#0b0e11;font-weight:700">${gs(lc)}</text>`;
  g+=`<line id="xh" y1="${P.t}" y2="${P.t+ih}" stroke="#848e9c" stroke-dasharray="2 3" visibility="hidden"/><circle id="xd" r="4" fill="${col}" visibility="hidden"/>`;
  svg.innerHTML=g;geo={ser,X,Y,W,P,fmt}}
@@ -463,8 +494,12 @@ $('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();rende
 $('#thr').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;sort=sort.k===k?{k,d:-sort.d}:{k,d:k==='name'?1:-1};renderTable()});
 $('#tb').addEventListener('click',e=>{const s=e.target.closest('[data-s]');if(s){const id=s.dataset.s;watch.has(id)?watch.delete(id):watch.add(id);saveWatch();renderTable();return}const r=e.target.closest('tr.row');if(r)openDetail(r.dataset.id)});
 for(const id of ['#trk','#cards'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openDetail(b.dataset.id)});
-$('#rng').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;range=b.dataset.r;setSeg();drawChart()});
+$('#rng').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;range=b.dataset.r;setSeg();drawChart();if(range==='90d')load90(sel)});
+async function load90(it){if(!it||it.h90||mode!=='live'||it.h90busy)return;it.h90busy=true;$('#chart').innerHTML='<text x="50%" y="50%" text-anchor="middle">Loading 90 days…</text>';
+ try{const j=await getJ('/api/market?hours=2160&ids='+(it.isToken?'':it.id));it.h90=it.isToken?j.token:(j.items[0]?.hist||it.hist)}catch(e){it.h90=it.hist}
+ it.h90busy=false;if(sel===it)drawChart()}
 $('#ctp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ctype=b.dataset.c;setSeg();drawChart()});
+$('#fcBtn').addEventListener('click',()=>{fc=!fc;LS.set('ahg.fc',fc);setSeg();drawChart()});
 const ch=$('#chart');ch.addEventListener('pointermove',hover);ch.addEventListener('pointerdown',hover);ch.addEventListener('pointerleave',unhover);
 const chartRO=new ResizeObserver(()=>drawChart());chartRO.observe(ch);
 

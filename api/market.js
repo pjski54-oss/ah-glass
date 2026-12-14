@@ -1,5 +1,6 @@
 // GET /api/market?ids=1,2,3  → latest prices, listing walls and history for those items.
 // GET /api/market?popular=1  → also returns the items people track most (a starting list for new visitors).
+// GET /api/market?ids=1&hours=2160 → longer history (up to 90 days) for a few items, for the 90D chart.
 import { ensureSchema, sql, getMeta, getRanks, tokenHistory, lastSnapshot, runSnapshot, hourNow, json, fail, REGION } from '../lib/core.js';
 
 const N = v => (v == null ? null : Number(v));
@@ -21,9 +22,11 @@ export async function GET(request) {
       if (!ids.length) ids = popular;
     }
     const H = hourNow();
+    // Longer history only for a handful of items, to keep the response small.
+    const hours = ids.length <= 3 ? Math.min(2160, Math.max(24, Number(u.searchParams.get('hours')) || 720)) : 720;
     const [latest, hist, meta] = await Promise.all([
       ids.length ? sql`SELECT * FROM latest WHERE id = ANY(${ids}::int[])` : [],
-      ids.length ? sql`SELECT id, h, p, q FROM hist WHERE id = ANY(${ids}::int[]) AND h >= ${H - 720} ORDER BY id, h` : [],
+      ids.length ? sql`SELECT id, h, p, q FROM hist WHERE id = ANY(${ids}::int[]) AND h >= ${H - hours} ORDER BY id, h` : [],
       getMeta(ids),
     ]);
     const tg = ids.length ? Object.fromEntries((await sql`SELECT id, target FROM alerts WHERE id = ANY(${ids}::int[])`).map(r => [r.id, Number(r.target)])) : {};
@@ -40,7 +43,7 @@ export async function GET(request) {
       };
     });
     let token = [];
-    try { token = await tokenHistory(720); } catch { /* token is a bonus */ }
+    try { token = await tokenHistory(hours); } catch { /* token is a bonus */ }
     return json({ region: REGION, updatedAt: snap.at, hour: snap.h, popular, items, token });
   } catch (e) { return fail(e); }
 }
