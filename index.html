@@ -458,7 +458,7 @@ function addRow(x){const on=(tracked()||[]).includes(x.id);
 async function openAdd(){$('#add').classList.add('on');document.body.style.overflow='hidden';$('#aq').value='';$('#ares').innerHTML='';
  if(mode!=='live'){$('#amsg').textContent='Adding items works once live prices load from the server.';$('#asug').innerHTML='';return}
  $('#amsg').textContent='';$('#aq').focus();$('#asug').innerHTML='<div class=mu style="padding:10px 0">Loading…</div>';
- try{const j=await getJ('/api/suggest'),tr=new Set(tracked()||[]);$('#asug').innerHTML=j.items.filter(x=>!tr.has(x.id)).map(addRow).join('')}
+ try{const j=await getJ('/api/search'),tr=new Set(tracked()||[]);$('#asug').innerHTML=j.items.filter(x=>!tr.has(x.id)).map(addRow).join('')}
  catch(e){$('#asug').innerHTML=`<div class=mu style="padding:10px 0">${esc(e.message)}</div>`}}
 let aT=null,aSeq=0;
 async function search(term){const my=++aSeq;if(!term){$('#ares').innerHTML='';$('#amsg').textContent='';return}

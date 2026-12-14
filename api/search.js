@@ -1,4 +1,5 @@
 // GET /api/search?q=mycobloom  (or an item ID) → matching items and their current price.
+// GET /api/search                → no query: the 30 items with the most separate listings right now (suggestions).
 import { ensureSchema, sql, blz, getMeta, getRanks, saveMeta, json, fail, REGION } from '../lib/core.js';
 
 const str = x => (typeof x === 'string' ? x : x?.en_US || '');
@@ -7,7 +8,12 @@ export async function GET(request) {
   try {
     await ensureSchema();
     const q = (new URL(request.url).searchParams.get('q') || '').trim().slice(0, 60);
-    if (!q) return json({ items: [] });
+    if (!q) {
+      const rows = await sql`SELECT id, mp, n FROM latest ORDER BY n DESC LIMIT 30`;
+      const meta = await getMeta(rows.map(r => r.id));
+      const rk = await getRanks(Object.values(meta));
+      return json({ items: rows.map(r => ({ id: r.id, name: meta[r.id]?.name, ql: meta[r.id]?.ql, rank: rk[r.id]?.rank || null, of: rk[r.id]?.of || null, mp: Number(r.mp), n: r.n, listed: true })) });
+    }
     let found;
     if (/^\d+$/.test(q)) {
       const m = await getMeta([+q]);

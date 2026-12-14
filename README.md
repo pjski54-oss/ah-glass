@@ -4,7 +4,7 @@ A CoinGlass-style World of Warcraft Auction House price tracker for retail commo
 
 - `index.html` is the page everyone sees.
 - `api/snapshot.js` runs every hour on Vercel and saves prices from Blizzard.
-- `api/market.js`, `api/search.js`, `api/suggest.js` and `api/track.js` serve the page.
+- `api/market.js`, `api/search.js` (also gives suggestions when called with no search) and `api/track.js` serve the page.
 - The Blizzard key lives only in Vercel's settings, never in the page.
 
 ## Setup (about 15 minutes, all in the browser)

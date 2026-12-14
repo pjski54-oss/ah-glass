@@ -20,14 +20,6 @@
       ],
       "maxDuration": 300
     },
-    "api/squad-recap.js": {
-      "experimentalTriggers": [
-        {
-          "type": "schedule/v1beta"
-        }
-      ],
-      "maxDuration": 300
-    },
     "api/squad.js": {
       "maxDuration": 60
     }
@@ -40,10 +32,6 @@
     "squad": {
       "schedule": "25 * * * *",
       "function": "api/squad-refresh"
-    },
-    "squad-recap": {
-      "schedule": "0 2 * * 2",
-      "function": "api/squad-recap"
     }
   }
 }
