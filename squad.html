@@ -62,6 +62,10 @@ form.add input{flex:1 1 140px;min-height:40px;padding:0 12px;border-radius:8px;b
 .empty{text-align:center;color:var(--mu);padding:40px 10px;border:2px dashed #3a424d;border-radius:14px}
 .note{color:var(--mu);font-size:12.5px;margin:-4px 0 18px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.card a.nm{color:inherit;text-decoration:none}
+.card a.nm:hover,.card a.nm:focus-visible{text-decoration:underline;text-decoration-color:var(--cc)}
+.foot .rio{color:var(--gd);text-decoration:none;font-weight:600}
+.foot .rio:hover{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -109,6 +113,8 @@ const ago=t=>{if(!t)return '';const m=Math.round((Date.now()-t)/6e4);if(m<60)ret
 const delta=(v,dp=0)=>v>0?`<span class="d up">▲${(+v).toFixed(dp)}</span>`:v<0?`<span class="d dn">▼${Math.abs(v).toFixed(dp)}</span>`:'';
 const pips=(n,max)=>`<span class="pips">${[0,1,2].map(i=>`<span class="pip${i<n?' on':''}"></span>`).join('')}</span>`;
 
+// Raider.IO profile page; c.id is "realm-slug/name", the same shape Raider.IO uses.
+const rio=c=>'https://raider.io/characters/us/'+String(c.id).split('/').map(encodeURIComponent).join('/');
 function render(){
  if(!data)return;
  $('#reset').textContent=`Week of ${new Date(data.weekStart).toLocaleDateString(undefined,{month:'short',day:'numeric'})} · resets ${new Date(data.nextReset).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})}`;
@@ -118,7 +124,7 @@ function render(){
  $('#grid').innerHTML=list.map((c,i)=>`
  <article class="card" style="--cc:${CC[c.cls]||'#f0b90b'}">
   <button class="x" data-id="${esc(c.id)}" data-n="${esc(c.name)}" aria-label="Remove ${esc(c.name)}">×</button>
-  <div class="top"><span class="rank">#${i+1}</span><span class="nm">${esc(c.name)}</span><span class="mu" style="font-size:13px">${esc(c.spec)} ${esc(c.cls)}</span></div>
+  <div class="top"><span class="rank">#${i+1}</span><a class="nm" href="${rio(c)}" target="_blank" rel="noopener" title="Open ${esc(c.name)} on Raider.IO">${esc(c.name)}</a><span class="mu" style="font-size:13px">${esc(c.spec)} ${esc(c.cls)}</span></div>
   <div class="rl">${esc(c.realm)}${c.lvl?` · ${c.lvl}`:''}</div>
   <div class="stats">
    <div class="st"><div class="l">Item lvl</div><div class="v">${(+c.ilvl).toFixed(0)}${delta(c.dIlvl,1)}</div></div>
@@ -129,7 +135,7 @@ function render(){
    <div class="vrow"><span class="l">Keys</span>${pips(c.mplusSlots)}<span class="n">${Math.min(c.keys,8)}/8 runs${c.topKey?` · top +${c.topKey}`:''}</span></div>
    <div class="vrow"><span class="l">Raid</span>${pips(c.raidSlots)}<span class="n">${Math.min(c.raid,6)}/6 bosses</span></div>
   </div>
-  <div class="foot"><span>${c.seen?'Online '+ago(c.seen):''}</span><span>Updated ${ago(c.at)}</span></div>
+  <div class="foot"><span>${c.seen?'Online '+ago(c.seen):''}</span><a class="rio" href="${rio(c)}" target="_blank" rel="noopener">Raider.IO ↗</a><span>Updated ${ago(c.at)}</span></div>
  </article>`).join('');
 }
 
