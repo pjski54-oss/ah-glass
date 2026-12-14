@@ -73,6 +73,7 @@ header{border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:5;backgro
 .tot .l{font-size:13px;color:var(--mu)}
 .tot .v{font-size:clamp(30px,6vw,46px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
 .tot .x{font-size:14px;margin-top:4px}
+.tkn{font-size:15px;font-weight:600;color:#c99bff;letter-spacing:0;margin-left:6px;white-space:nowrap}
 .ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
 .seg{display:inline-flex;background:var(--pn2);border-radius:8px;padding:3px}
 .seg button{border:0;background:none;min-height:34px;padding:0 12px;border-radius:6px;color:var(--mu);font-weight:600;font-size:13px}
@@ -221,12 +222,14 @@ function merge(old,neu){if(!old||old.v!==1)return neu;
  return {...neu,tx,logs,chars:{...old.chars,...neu.chars}}}
 
 // ---------- state ----------
+let tokenP=LS.get('ahg.token',null);
 let D=null,meta=LS.get('ahg.mymeta',{}),range=30,psort={k:'rev',d:-1},pAll=false,aN=40,geo=null;
 const bid=i=>{const p=String(i).split(':');return p[0]==='i'?+p[1]:null};
 
 async function loadMeta(ids){ids=[...new Set(ids)].filter(id=>id&&(!meta[id]||Date.now()-(meta[id].at||0)>36e5));
  for(let i=0;i<ids.length;i+=50){status(`Looking up item names… ${Math.min(i+50,ids.length)}/${ids.length}`);
-  try{const j=await getJ('/api/items?ids='+ids.slice(i,i+50).join(','));for(const it of j.items)meta[it.id]={...it,at:Date.now()}}catch(e){break}}
+  try{const j=await getJ('/api/items?ids='+ids.slice(i,i+50).join(','));for(const it of j.items)meta[it.id]={...it,at:Date.now()};if(j.token){tokenP=j.token;LS.set('ahg.token',tokenP)}}catch(e){break}}
+ if(!ids.length)try{const j=await getJ('/api/items?ids=');if(j.token){tokenP=j.token;LS.set('ahg.token',tokenP)}}catch(e){}
  LS.set('ahg.mymeta',meta);status('')}
 function nm(id){const m=meta[id];const n=m?.name||('Item '+id);return esc(n)+(m?.rank?`<span class="rk r${m.rank}">★${m.rank}</span>`:'')}
 function tile(id){const m=meta[id]||{},c=QC[m.ql]||QC.COMMON,n=m.name||'?';return `<span class=tile style="color:${c};border-color:${c}66">${esc(n.split(/[\s'-]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</span>`}
@@ -240,7 +243,7 @@ function valueAt(pts,t){let v=null;for(const p of pts){if(p.t<=t)v=p.v;else brea
 
 function render(){if(!D)return;$('#app').classList.add('on');$('#drop').style.display='none';
  const pts=series(),tot=totalNow(),since=range?D.at-range*DAY:0;
- $('#tot').textContent=gs(tot);
+ $('#tot').innerHTML=esc(gs(tot))+(tokenP?` <span class=tkn>≈ ${(tot/tokenP).toFixed(1)} WoW Tokens</span>`:'');
  const v0=range?valueAt(pts,since):pts[0]?.v;$('#totx').innerHTML=v0!=null?`${signed(tot-v0)} <span class=mu>${range?'in '+range+' days':'since TSM started logging'} · uploaded ${ago(D.at)}</span>`:`<span class=mu>uploaded ${ago(D.at)}</span>`;
  for(const b of document.querySelectorAll('#rng button'))b.classList.toggle('on',+b.dataset.r===range);
  $('#chars').innerHTML=Object.values(D.chars).sort((a,b)=>b.money-a.money).map(c=>`<span>${esc(c.name)} <span class=mu>${esc(c.realm)}</span> ${money(c.money)}</span>`).join('')+(D.warbank?`<span>Warbank ${money(D.warbank)}</span>`:'');

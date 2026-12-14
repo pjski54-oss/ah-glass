@@ -76,6 +76,7 @@ h1{font-size:clamp(24px,4vw,34px);line-height:1.1;letter-spacing:-.02em;margin:2
 .cd .l{font-size:13px;color:var(--mu)}
 .cd .v{font-size:24px;font-weight:700;margin-top:4px;letter-spacing:-.01em}
 .cd .x{font-size:13px;margin-top:2px}
+.cd.tk{text-align:left;cursor:pointer;color:inherit;font:inherit;border-color:#b54cff55;background:linear-gradient(180deg,#b54cff14,var(--pn))}
 .cd.mv .lst{display:grid;gap:6px;margin-top:8px;font-size:14px}
 .cd.mv .r{display:flex;justify-content:space-between;gap:8px;cursor:pointer;background:none;border:0;padding:0;text-align:left}
 .cd.mv .r span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -175,9 +176,9 @@ h3{font-size:15px;margin:20px 0 4px}
    <div class="seg" id="ctp"><button data-c="line">Line</button><button data-c="candle">Candles</button></div>
   </div>
   <div class="cw"><svg id="chart" role="img" aria-label="Price history chart"></svg><div id="tip"></div></div>
-  <h3>Listings wall</h3>
+  <div id="dWall"><h3>Listings wall</h3>
   <div class="mu" style="font-size:13px">How much is listed at each price. Big bars are walls that cap how far the price can climb before sellers undercut.</div>
-  <div class="dp" id="dDepth"></div>
+  <div class="dp" id="dDepth"></div></div>
  </div>
 </div>
 
@@ -256,7 +257,8 @@ const watch=new Set(LS.get('ahg.watch',[]));
 
 function last(it){return it.hist[it.hist.length-1]}
 function chg(it,h){const hs=it.hist;if(!hs||hs.length<2)return null;const L=hs[hs.length-1],t=L[0]-h;let p=null;for(let i=hs.length-2;i>=0;i--){if(hs[i][0]<=t){p=hs[i];break}}if(!p)return null;return(L[1]/p[1]-1)*100}
-function enrich(){for(const it of items){const L=last(it),off=it.listed===false;it.price=L?L[1]:null;it.qty=off?0:(L?L[2]:0);it.val=off?0:(it.val0??(L?L[1]*L[2]:0));it.c1=off?null:chg(it,1);it.c24=off?null:chg(it,24);it.c168=off?null:chg(it,168)}}
+function enrich(){if(token){const L=last(token);token.price=L?L[1]:null;token.c1=chg(token,1);token.c24=chg(token,24);token.c168=chg(token,168)}
+ for(const it of items){const L=last(it),off=it.listed===false;it.price=L?L[1]:null;it.qty=off?0:(L?L[2]:0);it.val=off?0:(it.val0??(L?L[1]*L[2]:0));it.c1=off?null:chg(it,1);it.c24=off?null:chg(it,24);it.c168=off?null:chg(it,168)}}
 
 // ---------- render ----------
 function render(){enrich();renderMode();renderTicker();renderCards();renderTabs();renderTable()}
@@ -268,7 +270,7 @@ function renderMode(){const m=$('#mode');m.classList.toggle('live',mode==='live'
  $('#subline').textContent=mode==='live'?`${reg} region · ${items.length} tracked item${items.length===1?'':'s'} · all realms share one market`:'Sample prices for a preview, shown when the live server can\'t be reached.';
  $('#note').textContent=mode==='live'?'Price is the average of the cheapest 5% of listed units, so one silly-priced listing can\'t move it. Market value ignores listings above 3× the going price. The server saves a snapshot every hour, shared by everyone who uses this site.':'Sample data, generated to look like a real month of trading.'}
 function renderTicker(){const top=items.filter(i=>i.price!=null&&i.listed!==false).sort((a,b)=>b.val-a.val).slice(0,16);
- const h=top.map(it=>`<button class=ti data-id="${esc(it.id)}"><span class=n>${nm(it)}</span>${money(it.price)} ${pct(it.c24)}</button>`).join('');$('#trk').innerHTML=h+h}
+ const h=(token&&token.price?[token]:[]).concat(top).map(it=>`<button class=ti data-id="${esc(it.id)}"><span class=n>${nm(it)}</span>${money(it.price)} ${pct(it.c24)}</button>`).join('');$('#trk').innerHTML=h+h}
 function renderCards(){const tv=items.reduce((s,i)=>s+i.val,0);let pv=0,ok=false;
  for(const it of items){if(it.c24!=null){ok=true;pv+=it.price/(1+it.c24/100)*it.qty}else pv+=it.val}
  const mc=ok?(tv/pv-1)*100:null;const w=items.filter(i=>i.c24!=null).sort((a,b)=>b.c24-a.c24);
@@ -276,6 +278,7 @@ function renderCards(){const tv=items.reduce((s,i)=>s+i.val,0);let pv=0,ok=false
  const avg=w.length?w.reduce((s,i)=>s+i.c24,0)/w.length:null;
  const lst=a=>a.length?a.map(it=>`<button class=r data-id="${esc(it.id)}"><span>${nm(it)}</span>${pct(it.c24)}</button>`).join(''):'<span class=mu>Needs 24h of history</span>';
  $('#cards').innerHTML=`
+ ${token&&token.price?`<button class="cd tk" data-id="token"><div class=l>WoW Token</div><div class="v g">${gs(token.price)}</div><div class=x>${pct(token.c24)} <span class=mu>24h</span> · ${pct(token.c168)} <span class=mu>7d</span></div></button>`:''}
  <div class=cd><div class=l>Total listed value</div><div class="v g">${gs(tv)}</div><div class=x>${pct(mc)} <span class=mu>24h</span></div></div>
  <div class=cd><div class=l>Average 24h move</div><div class=v>${avg==null?'—':`<span class="${avg>=0?'up':'dn'}">${avg>=0?'+':''}${avg.toFixed(2)}%</span>`}</div><div class="x mu">${w.filter(i=>i.c24>0).length} up · ${w.filter(i=>i.c24<0).length} down</div></div>
  <div class="cd mv"><div class=l>Top gainers 24h</div><div class=lst>${lst(gain)}</div></div>
@@ -299,12 +302,12 @@ function renderTable(){
  `<tr><td colspan=10 class=empty>${cat==='Watchlist'?'Tap ★ on any item to pin it here.':items.length?'No items match.':'You\'re not tracking anything yet. Tap <b>+ Add items</b> to pick what to follow.'}</td></tr>`}
 
 // ---------- detail ----------
-function find(id){return items.find(i=>String(i.id)===String(id))}
+function find(id){return id==='token'?token:items.find(i=>String(i.id)===String(id))}
 function openDetail(id){sel=find(id);if(!sel)return;const it=sel;
  $('#dTile').innerHTML=tile(it);$('#dName').innerHTML=nm(it);$('#dName').style.color=QC[it.ql]||'';$('#dCat').textContent=it.cat+(it.rank?` · Rank ${it.rank} of ${it.of}`:'')+(typeof it.id==='number'?` · Item ${it.id}`:'');
  $('#dPrice').innerHTML=money(it.price);$('#dChg').innerHTML=pct(it.c24)+' <span class=mu style="font-weight:400">24h</span>';
- const w=it.hist.slice(-168),hi=w.length?Math.max(...w.map(p=>p[1])):null,lo=w.length?Math.min(...w.map(p=>p[1])):null;$('#dRm').style.display=mode==='live'?'':'none';
- $('#dStats').innerHTML=[['Lowest listing',it.listed===false?'Not listed':money(it.min)],['Units listed',num(it.qty)],['Market value',`<span class=g>${gs(it.val)}</span>`],['7d high',money(hi)],['7d low',money(lo)],['7d change',pct(it.c168)]].map(([l,v])=>`<div class=st><div class=l>${l}</div><div class=v>${v}</div></div>`).join('');
+ const w=it.hist.slice(-168),hi=w.length?Math.max(...w.map(p=>p[1])):null,lo=w.length?Math.min(...w.map(p=>p[1])):null;$('#dRm').style.display=mode==='live'&&!it.isToken?'':'none';$('#dWall').style.display=it.isToken?'none':'';$('#dX').style.marginLeft=mode==='live'&&!it.isToken?'0':'auto';
+ $('#dStats').innerHTML=(it.isToken?[['1h change',pct(it.c1)],['24h change',pct(it.c24)],['7d high',money(hi)],['7d low',money(lo)],['7d change',pct(it.c168)]]:[['Lowest listing',it.listed===false?'Not listed':money(it.min)],['Units listed',num(it.qty)],['Market value',`<span class=g>${gs(it.val)}</span>`],['7d high',money(hi)],['7d low',money(lo)],['7d change',pct(it.c168)]]).map(([l,v])=>`<div class=st><div class=l>${l}</div><div class=v>${v}</div></div>`).join('');
  const mx=Math.max(1,...it.depth.map(d=>d[1]));
  $('#dDepth').innerHTML=it.depth.length?'':'<div class=mu style="padding:10px 0">Nothing listed right now.</div>';if(it.depth.length)$('#dDepth').innerHTML=it.depth.map(([p,v],i)=>`<div class=dr><span>${i===it.depth.length-1&&it.dPlus?'≥ ':''}${money(p)}</span><div><div class=b style="width:${Math.max(.5,v/mx*100).toFixed(1)}%;opacity:${(.25+.75*v/mx).toFixed(2)}"></div></div><span class=q>${num(v)}</span></div>`).join('');
  $('#dAl').style.display=mode==='live'&&typeof it.id==='number'?'':'none';$('#alIn').value=it.target?gold(it.target):'';$('#alMsg').textContent=it.target?`Pings when the price goes under ${gold(it.target)}.`:'';
@@ -346,11 +349,13 @@ function catOf(c,s){if(c==='Tradeskill')return TS[s]||'Reagents';return{Consumab
 const tracked=()=>LS.get('ahg.track',null);
 const setTracked=a=>LS.set('ahg.track',[...new Set(a.map(Number))]);
 async function getJ(url,opt){const r=await fetch(url,opt);let j;try{j=await r.json()}catch(e){throw new Error('server error ('+r.status+')')}if(!r.ok)throw new Error(j.error||('server error '+r.status));return j}
+let token=null;
+function toToken(h){return h&&h.length?{id:'token',name:'WoW Token',cat:'Region price, updated by Blizzard',ql:'EPIC',hist:h,depth:[],listed:true,isToken:true}:null}
 function toItem(x){return{id:x.id,rank:x.rank,of:x.of,target:x.target,name:x.name,cat:catOf(x.cls,x.sub),ql:x.ql,hist:x.hist||[],min:x.min,depth:x.depth||[],dPlus:true,listed:x.listed,val0:x.val??0}}
 async function loadLive(){if(busy)return;busy=true;$('#refresh').disabled=true;status('Loading prices…');
  try{let tr=tracked();const j=await getJ('/api/market?'+(tr?'ids='+tr.join(','):'popular=1'));
   if(!tr){tr=j.popular||[];setTracked(tr)}
-  REG=j.region||'us';items=j.items.map(toItem);mode='live';lastLive=j.updatedAt||Date.now();banner('');status('');render();
+  REG=j.region||'us';items=j.items.map(toItem);token=toToken(j.token);mode='live';lastLive=j.updatedAt||Date.now();banner('');status('');render();
   if(!items.length){banner('Pick the items you want to follow. Tap <b>+ Add items</b> to search by name.');openAdd()}
   else{const hrs=new Set(items.flatMap(i=>i.hist.map(p=>p[0]))).size;if(hrs<25)banner(`Prices are live. The site has saved <b>${hrs}</b> hourly snapshot${hrs===1?'':'s'} for these items so far, so the 24h and 7d columns fill in over the next day.`)}
  }catch(e){status('');banner(e instanceof TypeError?'Couldn\'t reach the AH Glass server, so this is sample data.':'Couldn\'t load live prices: '+esc(e.message)+'. Showing sample data.');if(mode!=='live'){items=demo();render()}}

@@ -1,6 +1,6 @@
 // GET /api/market?ids=1,2,3  → latest prices, listing walls and history for those items.
 // GET /api/market?popular=1  → also returns the items people track most (a starting list for new visitors).
-import { ensureSchema, sql, getMeta, getRanks, lastSnapshot, runSnapshot, hourNow, json, fail, REGION } from '../lib/core.js';
+import { ensureSchema, sql, getMeta, getRanks, tokenHistory, lastSnapshot, runSnapshot, hourNow, json, fail, REGION } from '../lib/core.js';
 
 const N = v => (v == null ? null : Number(v));
 
@@ -39,6 +39,8 @@ export async function GET(request) {
         depth: l?.depth || [], hist: Hh[id] || [],
       };
     });
-    return json({ region: REGION, updatedAt: snap.at, hour: snap.h, popular, items });
+    let token = [];
+    try { token = await tokenHistory(720); } catch { /* token is a bonus */ }
+    return json({ region: REGION, updatedAt: snap.at, hour: snap.h, popular, items, token });
   } catch (e) { return fail(e); }
 }
