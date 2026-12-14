@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Gold · AH Glass</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="/icons/favicon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0e11;--pn:#14181d;--pn2:#1b2027;--ln:#252b33;--ink:#eaecef;--mu:#848e9c;--up:#0ecb81;--dn:#f6465d;--gd:#f0b90b;--sv:#c7ccd1;--cp:#d08a4f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gd);outline-offset:2px}
+.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mu)}
+.g{color:var(--gd)}.s{color:var(--sv)}.c{color:var(--cp)}.g i,.s i,.c i{font-style:normal;font-size:.78em;margin-left:1px;opacity:.85}
+.wrap{max-width:1320px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+.btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--ln);background:var(--pn2);font-weight:600;font-size:14px;display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--gd);color:#16120a;border-color:var(--gd)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:5;background:var(--bg)}
+.hd{display:flex;align-items:center;gap:12px;min-height:60px;flex-wrap:wrap;padding-block:8px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.logo b{color:var(--gd)}
+.sp{flex:1}
+#status{font-size:13px;color:var(--gd)}
+</style>
+<header>
+ <div class="wrap hd">
+  <a class="logo" href="/"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="#f0b90b"/><circle cx="13" cy="13" r="7.5" fill="none" stroke="#7a5a00" stroke-width="1.6"/><path d="M8.5 15.5l3-3 2 2 4-4.5" fill="none" stroke="#7a5a00" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>AH <b>Glass</b></a>
+  <span class="mu">My Gold</span>
+  <span id="status" role="status"></span>
+  <span class="sp"></span>
+  <a class="btn" href="/">Market</a>
+  <label class="btn pri" for="file">Upload TSM file</label>
+  <input type="file" id="file" accept=".lua,.bak,.txt" hidden>
+ </div>
+</header>
+
+<style>
+.drop{margin:22px 0;border:2px dashed #3a424d;border-radius:14px;padding:28px 18px;text-align:center;background:var(--pn)}
+.drop.on{border-color:var(--gd);background:#f0b90b10}
+.drop h2{margin:0 0 6px;font-size:20px}
+.drop p{margin:6px auto;max-width:640px;color:var(--mu);font-size:14px}
+.drop code{background:var(--bg);padding:2px 6px;border-radius:5px;font-size:12.5px;overflow-wrap:anywhere;color:var(--ink)}
+.ban{margin:14px 0 0;padding:12px 14px;border:1px solid #f0b90b55;background:#f0b90b14;border-radius:10px;font-size:14px;display:none}
+.ban.on{display:block}
+</style>
+<main class="wrap">
+ <div class="ban" id="ban"></div>
+ <div class="drop" id="drop">
+  <h2>Drop your TradeSkillMaster file here</h2>
+  <p>After you log out of WoW, it's at <code>World of Warcraft\_retail_\WTF\Account\&lt;ACCOUNT&gt;\SavedVariables\TradeSkillMaster.lua</code></p>
+  <p>Your browser reads it and sends only your sales, buys, expired and cancelled auctions, gold and what you have listed. Other players' names, your guild and your TSM settings never leave your computer.</p>
+  <label class="btn pri" for="file" style="margin-top:8px">Choose file</label>
+ </div>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:20px}
+.tot .l{font-size:13px;color:var(--mu)}
+.tot .v{font-size:clamp(30px,6vw,46px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.tot .x{font-size:14px;margin-top:4px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.seg{display:inline-flex;background:var(--pn2);border-radius:8px;padding:3px}
+.seg button{border:0;background:none;min-height:34px;padding:0 12px;border-radius:6px;color:var(--mu);font-weight:600;font-size:13px}
+.seg button.on{background:#2b323c;color:var(--ink)}
+.cw{position:relative;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:10px 8px 4px}
+#chart{width:100%;height:260px;display:block;touch-action:pan-y}
+#chart text{fill:var(--mu);font-size:11px}
+#tip{position:absolute;pointer-events:none;background:#0b0e11ee;border:1px solid var(--ln);border-radius:8px;padding:7px 10px;font-size:12.5px;display:none;white-space:nowrap}
+.chars{display:flex;gap:8px;flex-wrap:wrap;font-size:13px}
+.chars span{background:var(--pn2);border-radius:7px;padding:4px 9px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-top:16px}
+.cd{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:14px 16px}
+.cd .l{font-size:13px;color:var(--mu)}
+.cd .v{font-size:22px;font-weight:700;margin-top:4px}
+.cd .x{font-size:12.5px;color:var(--mu);margin-top:2px}
+#app{display:none}
+#app.on{display:block}
+</style>
+ <div id="app">
+  <div class="hero">
+   <div class="ctl">
+    <div class="tot"><div class="l">Total gold, all characters + warbank</div><div class="v g" id="tot"></div><div class="x" id="totx"></div></div>
+    <div class="seg" id="rng"><button data-r="7">7D</button><button data-r="30">30D</button><button data-r="90">90D</button><button data-r="0">All</button></div>
+   </div>
+   <div class="cw"><svg id="chart" role="img" aria-label="Total gold over time"></svg><div id="tip"></div></div>
+   <div class="chars" id="chars"></div>
+  </div>
+  <div class="cards" id="cards"></div>
+
+<style>
+h2.sec{font-size:18px;margin:28px 0 4px;letter-spacing:-.01em}
+.sub{color:var(--mu);font-size:13.5px;margin:0 0 10px}
+.tbl{background:var(--pn);border:1px solid var(--ln);border-radius:12px}
+table{width:100%;border-collapse:collapse}
+th{font-size:12.5px;color:var(--mu);font-weight:500;text-align:right;padding:10px 12px;border-bottom:1px solid var(--ln);white-space:nowrap;cursor:pointer;user-select:none}
+th.on{color:var(--ink)}
+th.L,td.L{text-align:left}
+td{padding:9px 12px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap;font-size:14px}
+tbody tr:last-child td{border-bottom:0}
+.nm{display:flex;align-items:center;gap:10px;max-width:260px}
+.nm span{overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.tile{flex:none;width:28px;height:28px;border-radius:7px;display:grid;place-items:center;font-size:10.5px;font-weight:800;border:1.5px solid;background:#0b0e11}
+.rk{display:inline-block;margin-left:6px;padding:0 6px;border-radius:5px;font-size:11px;font-weight:700;line-height:18px;background:#2b323c;color:var(--sv)}
+.rk.r1{color:#e0a36a}.rk.r3{color:var(--gd)}
+.tag{display:inline-block;padding:1px 8px;border-radius:6px;font-size:12px;font-weight:700}
+.t-sold{background:#0ecb8122;color:var(--up)}.t-bought{background:#3a8eff22;color:#6aa8ff}.t-expired{background:#2b323c;color:var(--mu)}.t-cancelled{background:#f6465d1c;color:var(--dn)}
+.more{margin-top:8px}
+.foot{font-size:12.5px;color:var(--mu);margin:22px 2px 12px}
+.priv{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:14px 16px;margin:10px 0 40px;display:grid;gap:10px;font-size:14px}
+.priv .row{display:flex;gap:8px;flex-wrap:wrap}
+.priv input{flex:1 1 260px;min-height:42px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);padding:0 12px;font-size:14px;color:var(--mu)}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+  <h2 class="sec">Profit by item</h2>
+  <p class="sub" id="psub">Auction house only. Profit per unit takes off the 5% AH cut from the sale price.</p>
+  <div class="tbl scroll"><table style="min-width:820px"><thead><tr id="pth"></tr></thead><tbody id="ptb"></tbody></table></div>
+  <button class="btn more" id="pmore" hidden>Show all items</button>
+
+  <h2 class="sec">Listed right now</h2>
+  <p class="sub">From your last upload, valued at today's market price.</p>
+  <div class="tbl scroll"><table style="min-width:520px"><thead><tr><th class="L">Item</th><th>Character</th><th>Units</th><th>Price now</th><th>Worth</th></tr></thead><tbody id="ltb"></tbody></table></div>
+
+  <h2 class="sec">Recent activity</h2>
+  <p class="sub">Sales, buys, expired and cancelled auctions.</p>
+  <div class="tbl scroll"><table style="min-width:640px"><thead><tr><th class="L">When</th><th class="L">What</th><th class="L">Item</th><th>Units</th><th>Each</th><th>Total</th><th class="L">Character</th></tr></thead><tbody id="atb"></tbody></table></div>
+  <button class="btn more" id="amore" hidden>Show more</button>
+
+  <h2 class="sec">Your private link</h2>
+  <div class="priv">
+   <div>Open this link on your phone or another computer to see this page there. Anyone with it can see your gold, so keep it to yourself.</div>
+   <div class="row"><input id="plink" readonly aria-label="Private link"><button class="btn" id="copy">Copy</button></div>
+   <div class="row"><button class="btn" id="forget">Delete my data from the site</button></div>
+   <div id="pmsg" class="mu" role="status"></div>
+  </div>
+ </div>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const QC={POOR:'#9d9d9d',COMMON:'#e6e6e6',UNCOMMON:'#1eff00',RARE:'#3a8eff',EPIC:'#b54cff',LEGENDARY:'#ff8000'};
+const DAY=864e5;
+
+function money(c){if(c==null||!isFinite(c))return '<span class=mu>—</span>';const neg=c<0;c=Math.abs(Math.round(c));const g=Math.floor(c/1e4),s=Math.floor(c%1e4/100),k=c%100;
+ const t=g>=100?`<span class=g>${g.toLocaleString('en-US')}<i>g</i></span>`:g>=1?`<span class=g>${g}<i>g</i></span> <span class=s>${s}<i>s</i></span>`:`<span class=s>${s}<i>s</i></span> <span class=c>${k}<i>c</i></span>`;
+ return neg?'−'+t:t}
+function gs(c){const neg=c<0,g=Math.abs(c)/1e4;let t;if(g>=1e6)t=(g/1e6).toFixed(2)+'M g';else if(g>=1e4)t=(g/1e3).toFixed(1)+'K g';else if(g>=100)t=Math.round(g).toLocaleString('en-US')+'g';else if(g>=1)t=g.toFixed(2)+'g';else t=(Math.abs(c)/100).toFixed(1)+'s';return (neg?'−':'')+t}
+function signed(c){return `<span class="${c>=0?'up':'dn'}">${c>=0?'+':'−'}${gs(Math.abs(c))}</span>`}
+function ago(t){const m=Math.max(0,(Date.now()-t)/6e4);return m<60?Math.round(m)+' min ago':m<1440?Math.round(m/60)+' h ago':m<2880?'yesterday':Math.round(m/1440)+' days ago'}
+const status=t=>{$('#status').textContent=t};
+function banner(h){const b=$('#ban');b.innerHTML=h;b.classList.toggle('on',!!h)}
+async function getJ(url,opt){const r=await fetch(url,opt);let j;try{j=await r.json()}catch(e){throw new Error('server error ('+r.status+')')}if(!r.ok){const er=new Error(j.error||('server error '+r.status));er.status=r.status;throw er}return j}
+
+// ---------- private key ----------
+function newKey(){const b=new Uint8Array(24);crypto.getRandomValues(b);return btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+let key=null;
+{const h=location.hash.slice(1);if(/^[A-Za-z0-9_-]{24,64}$/.test(h)){key=h;LS.set('ahg.mykey',h);history.replaceState(null,'',location.pathname)}else key=LS.get('ahg.mykey',null)}
+
+// ---------- read the TSM file (in the browser) ----------
+function luaStr(src,re){const out=[];for(const m of src.matchAll(re))out.push(m);return out}
+function csvBlock(src,name){const rows=[];
+ for(const m of src.matchAll(new RegExp('\\["r@([^@"]+)@internalData@'+name+'"\\] = "((?:[^"\\\\]|\\\\.)*)"','g'))){
+  const lines=m[2].split('\\n'),h=lines[0].split(',');
+  for(const l of lines.slice(1)){if(!l)continue;const v=l.split(','),o={};h.forEach((k,i)=>o[k]=v[i]);o.realm=m[1];rows.push(o)}}
+ return rows}
+function parseTSM(src){
+ if(!/TradeSkillMasterDB\s*=/.test(src))throw new Error('That doesn’t look like a TradeSkillMaster.lua file.');
+ const limit=Date.now()/1e3+86400;
+ const keep=(r,t)=>{const time=+r.time;return time>0&&time<=limit};
+ const tx=[];
+ for(const r of csvBlock(src,'csvSales'))if(keep(r))tx.push({k:'sold',i:r.itemString,q:+r.quantity,p:+r.price,pl:r.player,t:+r.time,src:r.source});
+ for(const r of csvBlock(src,'csvBuys'))if(keep(r))tx.push({k:'bought',i:r.itemString,q:+r.quantity,p:+r.price,pl:r.player,t:+r.time,src:r.source});
+ for(const r of csvBlock(src,'csvExpired'))if(keep(r))tx.push({k:'expired',i:r.itemString,q:+r.quantity,p:0,pl:r.player,t:+r.time,src:'Auction'});
+ for(const r of csvBlock(src,'csvCancelled'))if(keep(r))tx.push({k:'cancelled',i:r.itemString,q:+r.quantity,p:0,pl:r.player,t:+r.time,src:'Auction'});
+ const chars={};
+ for(const m of src.matchAll(/\["s@([^"@]+?) - (Alliance|Horde|Neutral) - ([^"@]+)@internalData@money"\] = (\d+)/g))(chars[m[1]+'-'+m[3]]||={name:m[1],realm:m[3],faction:m[2]}).money=+m[4];
+ const logs={};
+ for(const m of src.matchAll(/\["s@([^"@]+?) - (?:Alliance|Horde|Neutral) - ([^"@]+)@internalData@goldLog"\] = "((?:[^"\\]|\\.)*)"/g)){
+  logs[m[1]+'-'+m[2]]=m[3].split('\\n').slice(1).filter(Boolean).map(l=>{const [mi,c]=l.split(',');return [+mi,+c]})}
+ const wb=src.match(/\["g@ @internalData@warbankGoldLog"\] = "((?:[^"\\]|\\.)*)"/);
+ if(wb)logs['Warbank']=wb[1].split('\\n').slice(1).filter(Boolean).map(l=>{const [mi,c]=l.split(',');return [+mi,+c]});
+ const wbm=src.match(/\["g@ @internalData@warbankMoney"\] = (\d+)/);
+ const listed=[];
+ for(const m of src.matchAll(/\["s@([^"@]+?) - (?:Alliance|Horde|Neutral) - ([^"@]+)@internalData@auctionQuantity"\] = \{([^}]*)\}/g))
+  for(const e of m[3].matchAll(/\["([^"]+)"\] = (\d+)/g))listed.push({i:e[1],q:+e[2],pl:m[1]});
+ return {v:1,at:Date.now(),tx,chars,logs,warbank:wbm?+wbm[1]:0,listed}}
+const txKey=x=>[x.k,x.i,x.q,x.p,x.pl,x.t].join('|');
+function merge(old,neu){if(!old||old.v!==1)return neu;
+ const seen=new Set(neu.tx.map(txKey)),tx=neu.tx.concat(old.tx.filter(x=>!seen.has(txKey(x))));
+ const logs={...old.logs};for(const [k,l] of Object.entries(neu.logs)){const m=new Map((logs[k]||[]).map(p=>[p[0],p]));for(const p of l)m.set(p[0],p);logs[k]=[...m.values()].sort((a,b)=>a[0]-b[0])}
+ return {...neu,tx,logs,chars:{...old.chars,...neu.chars}}}
+
+// ---------- state ----------
+let D=null,meta=LS.get('ahg.mymeta',{}),range=30,psort={k:'rev',d:-1},pAll=false,aN=40,geo=null;
+const bid=i=>{const p=String(i).split(':');return p[0]==='i'?+p[1]:null};
+
+async function loadMeta(ids){ids=[...new Set(ids)].filter(id=>id&&(!meta[id]||Date.now()-(meta[id].at||0)>36e5));
+ for(let i=0;i<ids.length;i+=50){status(`Looking up item names… ${Math.min(i+50,ids.length)}/${ids.length}`);
+  try{const j=await getJ('/api/items?ids='+ids.slice(i,i+50).join(','));for(const it of j.items)meta[it.id]={...it,at:Date.now()}}catch(e){break}}
+ LS.set('ahg.mymeta',meta);status('')}
+function nm(id){const m=meta[id];const n=m?.name||('Item '+id);return esc(n)+(m?.rank?`<span class="rk r${m.rank}">★${m.rank}</span>`:'')}
+function tile(id){const m=meta[id]||{},c=QC[m.ql]||QC.COMMON,n=m.name||'?';return `<span class=tile style="color:${c};border-color:${c}66">${esc(n.split(/[\s'-]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</span>`}
+
+// ---------- gold series ----------
+function series(){const ev=[];for(const [k,l] of Object.entries(D.logs||{}))for(const [mi,c] of l)ev.push([mi*6e4,k,c]);ev.sort((a,b)=>a[0]-b[0]);
+ const cur={},pts=[];for(const [t,k,c] of ev){cur[k]=c;const v=Object.values(cur).reduce((s,x)=>s+x,0);if(pts.length&&pts[pts.length-1].t===t)pts[pts.length-1].v=v;else pts.push({t,v})}
+ const now=totalNow();if(now)pts.push({t:D.at,v:now});return pts}
+function totalNow(){return Object.values(D.chars||{}).reduce((s,c)=>s+(c.money||0),0)+(D.warbank||0)}
+function valueAt(pts,t){let v=null;for(const p of pts){if(p.t<=t)v=p.v;else break}return v}
+
+function render(){if(!D)return;$('#app').classList.add('on');$('#drop').style.display='none';
+ const pts=series(),tot=totalNow(),since=range?D.at-range*DAY:0;
+ $('#tot').textContent=gs(tot);
+ const v0=range?valueAt(pts,since):pts[0]?.v;$('#totx').innerHTML=v0!=null?`${signed(tot-v0)} <span class=mu>${range?'in '+range+' days':'since TSM started logging'} · uploaded ${ago(D.at)}</span>`:`<span class=mu>uploaded ${ago(D.at)}</span>`;
+ for(const b of document.querySelectorAll('#rng button'))b.classList.toggle('on',+b.dataset.r===range);
+ $('#chars').innerHTML=Object.values(D.chars).sort((a,b)=>b.money-a.money).map(c=>`<span>${esc(c.name)} <span class=mu>${esc(c.realm)}</span> ${money(c.money)}</span>`).join('')+(D.warbank?`<span>Warbank ${money(D.warbank)}</span>`:'');
+ drawChart(pts,since);
+ // cards
+ const ah=D.tx.filter(x=>x.src==='Auction'&&x.t*1e3>=since);
+ const sum=k=>ah.filter(x=>x.k===k).reduce((s,x)=>s+x.p*x.q,0),units=k=>ah.filter(x=>x.k===k).reduce((s,x)=>s+x.q,0);
+ const sold=sum('sold'),bought=sum('bought'),su=units('sold'),fails=units('expired')+units('cancelled');
+ const label=range?`last ${range} days`:'all time';
+ $('#cards').innerHTML=[
+  ['AH sales',`<span class=g>${gs(sold)}</span>`,`${su.toLocaleString('en-US')} units, ${label}`],
+  ['AH buys',`<span class=g>${gs(bought)}</span>`,`${units('bought').toLocaleString('en-US')} units, ${label}`],
+  ['Sales minus buys',signed(sold*.95-bought),'after the 5% AH cut on sales'],
+  ['Sell-through',su+fails?`${Math.round(su/(su+fails)*100)}%`:'—',`${fails.toLocaleString('en-US')} units expired or cancelled`]
+ ].map(([l,v,x])=>`<div class=cd><div class=l>${l}</div><div class=v>${v}</div><div class=x>${x}</div></div>`).join('');
+ renderProfit(ah);renderListed();renderActivity()}
+
+function renderProfit(ah){const by={};
+ for(const x of ah){const id=bid(x.i);if(!id)continue;const r=by[id]||(by[id]={id,sq:0,sv:0,bq:0,bv:0});if(x.k==='sold'){r.sq+=x.q;r.sv+=x.p*x.q}else if(x.k==='bought'){r.bq+=x.q;r.bv+=x.p*x.q}}
+ let rows=Object.values(by).map(r=>({...r,as:r.sq?r.sv/r.sq:null,ab:r.bq?r.bv/r.bq:null,rev:r.sv,net:r.sv*.95-r.bv}));
+ for(const r of rows){r.m=r.as!=null&&r.ab!=null?r.as*.95-r.ab:null;r.now=meta[r.id]?.mp??null}
+ const C=[['Item','name','L'],['Sold','sq'],['Avg sale','as'],['Bought','bq'],['Avg buy','ab'],['Profit/unit','m'],['Price now','now'],['Sales','rev'],['Sales − buys','net']];
+ $('#pth').innerHTML=C.map(([l,k,c])=>`<th class="${c||''}${psort.k===k?' on':''}" data-k="${k}">${l}${psort.k===k?(psort.d<0?' ↓':' ↑'):''}</th>`).join('');
+ rows.sort((a,b)=>psort.k==='name'?psort.d*String(meta[a.id]?.name||'').localeCompare(meta[b.id]?.name||''):psort.d*((a[psort.k]??-1e15)-(b[psort.k]??-1e15)));
+ const show=pAll?rows:rows.slice(0,15);$('#pmore').hidden=pAll||rows.length<=15;
+ $('#ptb').innerHTML=show.length?show.map(r=>`<tr><td class=L><div class=nm>${tile(r.id)}<span>${nm(r.id)}</span></div></td><td>${r.sq||'<span class=mu>—</span>'}</td><td>${money(r.as)}</td><td>${r.bq||'<span class=mu>—</span>'}</td><td>${money(r.ab)}</td><td>${r.m==null?'<span class=mu>—</span>':`<span class="${r.m>=0?'up':'dn'}">${money(r.m)}</span>`}</td><td>${money(r.now)}</td><td class=g>${gs(r.rev)}</td><td>${signed(r.net)}</td></tr>`).join(''):`<tr><td colspan=9 class=mu style="text-align:center;padding:24px">No auction activity in this period.</td></tr>`}
+function renderListed(){const l=D.listed||[];
+ $('#ltb').innerHTML=l.length?l.map(x=>{const id=bid(x.i),p=meta[id]?.mp;return `<tr><td class=L><div class=nm>${tile(id)}<span>${nm(id)}</span></div></td><td>${esc(x.pl)}</td><td>${x.q}</td><td>${money(p)}</td><td class=g>${p!=null?gs(p*x.q):'—'}</td></tr>`}).join(''):`<tr><td colspan=5 class=mu style="text-align:center;padding:20px">Nothing listed at your last upload.</td></tr>`}
+function renderActivity(){const a=D.tx.filter(x=>x.src==='Auction').sort((x,y)=>y.t-x.t);$('#amore').hidden=a.length<=aN;
+ $('#atb').innerHTML=a.slice(0,aN).map(x=>{const id=bid(x.i);return `<tr><td class="L mu">${ago(x.t*1e3)}</td><td class=L><span class="tag t-${x.k}">${x.k[0].toUpperCase()+x.k.slice(1)}</span></td><td class=L><div class=nm>${tile(id)}<span>${nm(id)}</span></div></td><td>${x.q}</td><td>${x.p?money(x.p):'<span class=mu>—</span>'}</td><td>${x.p?money(x.p*x.q):'<span class=mu>—</span>'}</td><td class=L>${esc(x.pl)}</td></tr>`}).join('')}
+
+function drawChart(all,since){const svg=$('#chart'),W=svg.clientWidth||600,H=260;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ let pts=all.filter(p=>p.t>=since);const before=since?valueAt(all,since):null;if(before!=null)pts.unshift({t:since,v:before});
+ if(pts.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">Not enough gold history in this range yet</text>`;geo=null;return}
+ const P={l:6,r:70,t:12,b:24},iw=W-P.l-P.r,ih=H-P.t-P.b;let mn=Math.min(...pts.map(p=>p.v)),mx=Math.max(...pts.map(p=>p.v));const pd=(mx-mn)*.1||mx*.02||1e4;mn=Math.max(0,mn-pd);mx+=pd;
+ const t0=pts[0].t,t1=pts[pts.length-1].t,X=t=>P.l+(t-t0)/(t1-t0||1)*iw,Y=v=>P.t+(1-(v-mn)/(mx-mn))*ih;
+ let g='';for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4,y=Y(v);g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y}" y2="${y}" stroke="#252b33"/><text x="${W-P.r+8}" y="${y+4}">${gs(v)}</text>`}
+ for(let i=0;i<4;i++){const t=t0+(t1-t0)*(i+.5)/4;g+=`<text x="${X(t)}" y="${H-6}" text-anchor="middle">${new Date(t).toLocaleDateString([], {month:'short',day:'numeric'})}</text>`}
+ const up=pts[pts.length-1].v>=pts[0].v,col=up?'#0ecb81':'#f6465d';
+ let d='';pts.forEach((p,i)=>{d+=i?`H${X(p.t).toFixed(1)}V${Y(p.v).toFixed(1)}`:`M${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`});
+ g+=`<defs><linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".25"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="${d}V${P.t+ih}H${X(t0)}Z" fill="url(#ar)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="1.8"/>`;
+ g+=`<line id="xh" y1="${P.t}" y2="${P.t+ih}" stroke="#848e9c" stroke-dasharray="2 3" visibility="hidden"/><circle id="xd" r="4" fill="${col}" visibility="hidden"/>`;
+ svg.innerHTML=g;geo={pts,X,Y,W}}
+function hover(e){if(!geo)return;const svg=$('#chart'),r=svg.getBoundingClientRect(),x=(e.clientX-r.left)*(geo.W/r.width);let b=geo.pts[0],bd=1e18;
+ for(const p of geo.pts){const d=Math.abs(geo.X(p.t)-x);if(d<bd){bd=d;b=p}}const px=geo.X(b.t),py=geo.Y(b.v);
+ $('#xh').setAttribute('x1',px);$('#xh').setAttribute('x2',px);$('#xh').setAttribute('visibility','visible');$('#xd').setAttribute('cx',px);$('#xd').setAttribute('cy',py);$('#xd').setAttribute('visibility','visible');
+ const tip=$('#tip');tip.innerHTML=`<div class=mu>${new Date(b.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</div>${money(b.v)}`;tip.style.display='block';
+ const sx=px*r.width/geo.W;tip.style.left=Math.min(Math.max(0,sx+18),r.width-tip.offsetWidth)+'px';tip.style.top='12px'}
+function unhover(){$('#tip').style.display='none';for(const id of ['#xh','#xd'])$(id)?.setAttribute('visibility','hidden')}
+
+// ---------- upload ----------
+async function upload(file){if(!file)return;banner('');
+ try{status('Reading your file…');const src=await file.text();const fresh=parseTSM(src);
+  if(!key){key=newKey();LS.set('ahg.mykey',key)}
+  let old=null;try{old=(await getJ('/api/mygold?key='+encodeURIComponent(key))).data}catch(e){}
+  const data=merge(old,fresh);status('Saving…');
+  await getJ('/api/mygold',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,data})});
+  D=data;await loadMeta(ids());status('');render();setLink();
+  const n=k=>fresh.tx.filter(x=>x.k===k).length;banner(`Uploaded: ${n('sold')} sales, ${n('bought')} buys, ${n('expired')} expired and ${n('cancelled')} cancelled auctions, across ${Object.keys(fresh.chars).length} characters.`)}
+ catch(e){status('');banner('Couldn’t read that file: '+esc(e.message))}}
+function ids(){const vol={};for(const x of D.tx){if(x.src!=='Auction')continue;const id=bid(x.i);if(id)vol[id]=(vol[id]||0)+x.p*x.q+1}
+ return [...(D.listed||[]).map(x=>bid(x.i)),...Object.entries(vol).sort((a,b)=>b[1]-a[1]).slice(0,200).map(e=>+e[0])].filter(Boolean)}
+function setLink(){$('#plink').value=key?location.origin+'/me.html#'+key:''}
+
+$('#file').addEventListener('change',e=>{upload(e.target.files[0]);e.target.value=''});
+const dz=$('#drop');
+for(const ev of ['dragenter','dragover'])document.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('on')});
+for(const ev of ['dragleave','drop'])document.addEventListener(ev,e=>{e.preventDefault();if(ev==='drop'||!e.relatedTarget)dz.classList.remove('on')});
+document.addEventListener('drop',e=>upload(e.dataTransfer?.files?.[0]));
+$('#rng').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;range=+b.dataset.r;render()});
+$('#pth').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;psort=psort.k===k?{k,d:-psort.d}:{k,d:k==='name'?1:-1};render()});
+$('#pmore').addEventListener('click',()=>{pAll=true;render()});
+$('#amore').addEventListener('click',()=>{aN+=60;renderActivity()});
+$('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#plink').value);$('#pmsg').textContent='Copied.'}catch(e){$('#plink').select();$('#pmsg').textContent='Press Ctrl+C to copy.'}});
+let armed=false;
+$('#forget').addEventListener('click',async()=>{if(!armed){armed=true;$('#forget').textContent='Tap again to delete everything';setTimeout(()=>{armed=false;$('#forget').textContent='Delete my data from the site'},5000);return}
+ try{await getJ('/api/mygold',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,data:null})});LS.del('ahg.mykey');key=null;D=null;location.reload()}catch(e){$('#pmsg').textContent='Couldn’t delete: '+e.message}});
+const ch=$('#chart');ch.addEventListener('pointermove',hover);ch.addEventListener('pointerdown',hover);ch.addEventListener('pointerleave',unhover);
+const chartRO=new ResizeObserver(()=>{if(D)drawChart(series(),range?D.at-range*DAY:0)});chartRO.observe(ch);
+
+(async()=>{setLink();if(!key)return;status('Loading…');
+ try{D=(await getJ('/api/mygold?key='+encodeURIComponent(key))).data;render();await loadMeta(ids());render();status('')}
+ catch(e){status('');if(e.status!==404)banner('Couldn’t load your data: '+esc(e.message))}})();
+}
+</script>
+</body>
+</html>
