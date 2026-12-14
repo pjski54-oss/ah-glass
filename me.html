@@ -57,9 +57,24 @@ header{border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:5;backgro
 .drop code{background:var(--bg);padding:2px 6px;border-radius:5px;font-size:12.5px;overflow-wrap:anywhere;color:var(--ink)}
 .ban{margin:14px 0 0;padding:12px 14px;border:1px solid #f0b90b55;background:#f0b90b14;border-radius:10px;font-size:14px;display:none}
 .ban.on{display:block}
+.pair{margin:22px 0 0;border:1px solid var(--ln);border-radius:14px;padding:18px;background:var(--pn);display:none}
+.pair.on{display:block}
+.pair h2{margin:0 0 4px;font-size:18px}
+.pair p{margin:0 0 12px;color:var(--mu);font-size:14px}
+.pair .row{display:flex;gap:8px;flex-wrap:wrap}
+.pair input{flex:1 1 200px;min-height:46px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);padding:0 12px;font-size:18px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.pair input::placeholder{letter-spacing:0;font-weight:400;font-size:14px;text-transform:none}
+#pairmsg{margin-top:8px;font-size:13.5px}
+.code{font-size:28px;font-weight:800;letter-spacing:.18em;color:var(--gd)}
 </style>
 <main class="wrap">
  <div class="ban" id="ban"></div>
+ <div class="pair" id="pairbox">
+  <h2>Already uploaded on your PC?</h2>
+  <p>On your PC, open My Gold and press <b>Link a phone</b> near the bottom. Type the code here. You can also paste your private link.</p>
+  <div class="row"><input id="paircode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="6-letter code or private link" aria-label="Link code"><button class="btn pri" id="pairgo">Link</button></div>
+  <div id="pairmsg" role="status"></div>
+ </div>
  <div class="drop" id="drop">
   <h2>Drop your TradeSkillMaster file here</h2>
   <p>After you log out of WoW, it's at <code>World of Warcraft\_retail_\WTF\Account\&lt;ACCOUNT&gt;\SavedVariables\TradeSkillMaster.lua</code></p>
@@ -158,6 +173,8 @@ tbody tr:last-child td{border-bottom:0}
   <div class="priv">
    <div>Open this link on your phone or another computer to see this page there. Anyone with it can see your gold, so keep it to yourself.</div>
    <div class="row"><input id="plink" readonly aria-label="Private link"><button class="btn" id="copy">Copy</button></div>
+   <div class="row"><button class="btn" id="mkpair">Link a phone</button></div>
+   <div id="pairout" class="mu" role="status"></div>
    <div class="row"><button class="btn" id="forget">Delete my data from the site</button></div>
    <div id="pmsg" class="mu" role="status"></div>
   </div>
@@ -241,7 +258,7 @@ function series(){const ev=[];for(const [k,l] of Object.entries(D.logs||{}))for(
 function totalNow(){return Object.values(D.chars||{}).reduce((s,c)=>s+(c.money||0),0)+(D.warbank||0)}
 function valueAt(pts,t){let v=null;for(const p of pts){if(p.t<=t)v=p.v;else break}return v}
 
-function render(){if(!D)return;$('#app').classList.add('on');$('#drop').style.display='none';
+function render(){if(!D)return;$('#app').classList.add('on');$('#drop').style.display='none';$('#pairbox').classList.remove('on');
  const pts=series(),tot=totalNow(),since=range?D.at-range*DAY:0;
  $('#tot').innerHTML=esc(gs(tot))+(tokenP?` <span class=tkn>≈ ${(tot/tokenP).toFixed(1)} WoW Tokens</span>`:'');
  const v0=range?valueAt(pts,since):pts[0]?.v;$('#totx').innerHTML=v0!=null?`${signed(tot-v0)} <span class=mu>${range?'in '+range+' days':'since TSM started logging'} · uploaded ${ago(D.at)}</span>`:`<span class=mu>uploaded ${ago(D.at)}</span>`;
@@ -327,12 +344,27 @@ $('#dl').addEventListener('click',async()=>{try{
 let armed=false;
 $('#forget').addEventListener('click',async()=>{if(!armed){armed=true;$('#forget').textContent='Tap again to delete everything';setTimeout(()=>{armed=false;$('#forget').textContent='Delete my data from the site'},5000);return}
  try{await getJ('/api/mygold',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,data:null})});LS.del('ahg.mykey');key=null;D=null;location.reload()}catch(e){$('#pmsg').textContent='Couldn’t delete: '+e.message}});
+// ---------- link a phone ----------
+async function usePair(){const raw=$('#paircode').value.trim();const msg=$('#pairmsg');msg.className='';
+ const m=raw.match(/#([A-Za-z0-9_-]{24,64})\s*$/);
+ try{let k;if(m)k=m[1];else{const c=raw.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6)throw new Error('Type the 6-letter code from your PC.');msg.textContent='Linking…';k=(await getJ('/api/mygold?code='+c)).key}
+  key=k;LS.set('ahg.mykey',k);msg.textContent='Linked. Loading your gold…';
+  D=(await getJ('/api/mygold?key='+encodeURIComponent(key))).data;setLink();render();await loadMeta(ids());render()}
+ catch(e){msg.className='dn';msg.textContent=e.message}}
+$('#pairgo').addEventListener('click',usePair);
+$('#paircode').addEventListener('keydown',e=>{if(e.key==='Enter')usePair()});
+let pairT=null;
+$('#mkpair').addEventListener('click',async()=>{const o=$('#pairout');clearInterval(pairT);
+ try{if(!key)throw new Error('Upload your TSM file first.');const {code}=await getJ('/api/mygold',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,pair:true})});
+  const end=Date.now()+6e5;const tick=()=>{const s=Math.max(0,Math.round((end-Date.now())/1e3));o.innerHTML=s?`<span class=code>${code}</span><br>On your phone, open AH Glass → My gold and type this code. It works once and expires in ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}.`:'That code expired. Press Link a phone for a new one.';if(!s)clearInterval(pairT)};tick();pairT=setInterval(tick,1e3)}
+ catch(e){o.textContent='Couldn’t make a code: '+e.message}});
+
 const ch=$('#chart');ch.addEventListener('pointermove',hover);ch.addEventListener('pointerdown',hover);ch.addEventListener('pointerleave',unhover);
 const chartRO=new ResizeObserver(()=>{if(D)drawChart(series(),range?D.at-range*DAY:0)});chartRO.observe(ch);
 
-(async()=>{setLink();if(!key)return;status('Loading…');
+(async()=>{setLink();if(!key){$('#pairbox').classList.add('on');return}status('Loading…');
  try{D=(await getJ('/api/mygold?key='+encodeURIComponent(key))).data;render();await loadMeta(ids());render();status('')}
- catch(e){status('');if(e.status!==404)banner('Couldn’t load your data: '+esc(e.message))}})();
+ catch(e){status('');$('#pairbox').classList.add('on');if(e.status!==404)banner('Couldn’t load your data: '+esc(e.message))}})();
 }
 </script>
 </body>
