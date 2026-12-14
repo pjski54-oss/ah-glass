@@ -175,8 +175,8 @@ h3{font-size:15px;margin:20px 0 4px}
   <div class="big"><span class="p" id="dPrice"></span><span class="chg" id="dChg"></span></div>
   <div class="stats" id="dStats"></div>
   <form class="al" id="dAl">
-   <label for="alIn">Ping Discord when the price is under</label>
-   <div class="alr"><input id="alIn" inputmode="decimal" autocomplete="off" placeholder="e.g. 8g 50s"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" id="alClr">Clear</button></div>
+   <label for="alIn">Ping Discord when the price is under (in gold)</label>
+   <div class="alr"><input id="alIn" inputmode="decimal" autocomplete="off" placeholder="e.g. 8.5 for 8g 50s"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" id="alClr">Clear</button></div>
    <div id="alMsg" class="mu" role="status"></div>
   </form>
   <div class="ctl">
@@ -449,8 +449,10 @@ function removeItem(id){setTracked((tracked()||[]).filter(x=>x!==+id));watch.del
 $('#openAdd').addEventListener('click',openAdd);$('#aX').addEventListener('click',()=>closeOv('#add'));
 $('#aq').addEventListener('input',e=>{clearTimeout(aT);const v=e.target.value.trim();aT=setTimeout(()=>search(v),400)});
 $('#add').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;addItem(+b.dataset.a);b.disabled=true;b.textContent='Tracking'});
-$('#dAl').addEventListener('submit',e=>{e.preventDefault();const c=parseGold($('#alIn').value);if(c==null){saveAlert(null);return}if(!isFinite(c)){$('#alMsg').textContent='Type a price like 8g, 8g 50s or 75s.';return}saveAlert(c)});
+$('#dAl').addEventListener('submit',e=>{e.preventDefault();const c=parseGold($('#alIn').value);if(c==null){saveAlert(null);return}if(!isFinite(c)){$('#alMsg').textContent='Type a price like 8.5 (8g 50s) or 0.75 (75s).';return}saveAlert(c)});
 $('#alClr').addEventListener('click',()=>saveAlert(null));
+// Phones show a number pad here, so plain numbers are gold: show what the number means as you type.
+$('#alIn').addEventListener('input',e=>{const c=parseGold(e.target.value);$('#alMsg').textContent=c==null?'':isFinite(c)?'= '+gold(c):'Type a price like 8.5 (8g 50s) or 0.75 (75s).'});
 $('#dRm').addEventListener('click',()=>{if(sel)removeItem(sel.id)});
 $('#refresh').addEventListener('click',()=>loadLive());
 $('#dX').addEventListener('click',()=>closeOv('#det'));
