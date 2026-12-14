@@ -433,7 +433,7 @@ function hover(e){if(!geo)return;const svg=$('#chart'),r=svg.getBoundingClientRe
  tip.style.display='block';const sx=px*r.width/geo.W;tip.style.left=Math.min(Math.max(0,sx+12),r.width-tip.offsetWidth)+'px';tip.style.top='8px'}
 function unhover(){$('#tip').style.display='none';const a=$('#xh'),b=$('#xd');if(a)a.setAttribute('visibility','hidden');if(b)b.setAttribute('visibility','hidden')}
 
-// ---------- live data (from The Vault's server) ----------
+// ---------- live data (from The Vault server) ----------
 const status=t=>{$('#status').textContent=t};
 function banner(h){const b=$('#ban');b.innerHTML=h;b.classList.toggle('on',!!h)}
 const TS={'Herb':'Herbs','Metal & Stone':'Ore','Leather':'Leather','Cloth':'Cloth','Enchanting':'Enchanting','Cooking':'Fish & Meat','Jewelcrafting':'Gems','Inscription':'Inscription','Parts':'Parts','Elemental':'Elemental'};
@@ -451,7 +451,7 @@ async function loadLive(){if(busy)return;busy=true;$('#refresh').disabled=true;s
   REG=j.region||'us';items=j.items.map(toItem);token=toToken(j.token);mode='live';lastLive=j.updatedAt||Date.now();banner('');status('');render();
   if(!items.length){banner('Pick the items you want to follow. Tap <b>+ Add items</b> to search by name.');openAdd()}
   else{const hrs=new Set(items.flatMap(i=>i.hist.map(p=>p[0]))).size;if(hrs<25)banner(`Prices are live. The site has saved <b>${hrs}</b> hourly snapshot${hrs===1?'':'s'} for these items so far, so the 24h and 7d columns fill in over the next day.`)}
- }catch(e){status('');banner(e instanceof TypeError?'Couldn\'t reach The Vault's server, so this is sample data.':'Couldn\'t load live prices: '+esc(e.message)+'. Showing sample data.');if(mode!=='live'){items=demo();render()}}
+ }catch(e){status('');banner(e instanceof TypeError?'Couldn\'t reach The Vault server, so this is sample data.':'Couldn\'t load live prices: '+esc(e.message)+'. Showing sample data.');if(mode!=='live'){items=demo();render()}}
  busy=false;$('#refresh').disabled=false}
 function addRow(x){const on=(tracked()||[]).includes(x.id);
  return `<div class=ar><div class=nm>${tile({name:x.name||'Item '+x.id,ql:x.ql})}<span>${esc(x.name||'Item '+x.id)}${rb(x)}<small>${x.listed?money(x.mp)+' · '+num(x.n)+' listings':'Not on the AH right now'}</small></span></div><span></span><button class=add data-a="${x.id}" ${on?'disabled':''}>${on?'Tracking':'+ Add'}</button></div>`}
