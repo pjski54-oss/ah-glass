@@ -56,8 +56,8 @@ export async function POST(request) {
     const { key, data } = body;
     if (!ok(key)) return json({ error: 'Bad key' }, 400);
     if (body.pair) {
-      const has = await sql`SELECT 1 FROM mygold WHERE key = ${key}`;
-      if (!has.length) return json({ error: 'Upload your TSM file first' }, 404);
+      const has = await sql`SELECT 1 FROM mygold WHERE key = ${key} UNION SELECT 1 FROM prefs WHERE key = ${key} LIMIT 1`;
+      if (!has.length) return json({ error: 'Nothing saved for this device yet' }, 404);
       await sql`DELETE FROM mypair WHERE exp < now() OR key = ${key}`;
       const c = newCode();
       await sql`INSERT INTO mypair (code, key, exp) VALUES (${c}, ${key}, now() + interval '10 minutes')`;

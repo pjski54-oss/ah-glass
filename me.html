@@ -104,6 +104,15 @@ header{border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:5;backgro
 .cd .l{font-size:13px;color:var(--mu)}
 .cd .v{font-size:22px;font-weight:700;margin-top:4px}
 .cd .x{font-size:12.5px;color:var(--mu);margin-top:2px}
+.goal{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:14px 16px;display:grid;gap:8px}
+.goal .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.goal .l{font-size:13px;color:var(--mu)}
+.gbar{height:12px;border-radius:99px;background:var(--pn2);overflow:hidden}
+.gbar div{height:100%;border-radius:99px;background:linear-gradient(90deg,#b8890a,var(--gd))}
+.goal .x{font-size:13.5px}
+.gform{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.gform label{display:grid;gap:4px;font-size:12.5px;color:var(--mu);flex:1 1 140px}
+.gform input{min-height:42px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);padding:0 12px;font-size:16px;color:var(--ink)}
 #app{display:none}
 #app.on{display:block}
 </style>
@@ -115,6 +124,7 @@ header{border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:5;backgro
    </div>
    <div class="cw"><svg id="chart" role="img" aria-label="Total gold over time"></svg><div id="tip"></div></div>
    <div class="chars" id="chars"></div>
+   <div class="goal" id="goal"></div>
   </div>
   <div class="cards" id="cards"></div>
 
@@ -181,6 +191,7 @@ tbody tr:last-child td{border-bottom:0}
  </div>
 </main>
 
+<script src="/sync.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -276,7 +287,33 @@ function render(){if(!D)return;$('#app').classList.add('on');$('#drop').style.di
   ['Sales minus buys',signed(sold*.95-bought),'after the 5% AH cut on sales'],
   ['Sell-through',su+fails?`${Math.round(su/(su+fails)*100)}%`:'—',`${fails.toLocaleString('en-US')} units expired or cancelled`]
  ].map(([l,v,x])=>`<div class=cd><div class=l>${l}</div><div class=v>${v}</div><div class=x>${x}</div></div>`).join('');
- renderProfit(ah);renderListed();renderActivity()}
+ renderProfit(ah);renderListed();renderActivity();renderGoal(pts,tot)}
+
+// ---------- gold goal ----------
+let gEdit=false;
+function parseBig(t){t=String(t).trim().toLowerCase().replace(/[,\s]/g,'').replace(/g(old)?$/,'');const m=t.match(/^(\d+(?:\.\d+)?)([km]?)$/);if(!m)return NaN;return Math.round(parseFloat(m[1])*({'':1,k:1e3,m:1e6}[m[2]])*1e4)}
+function dayStr(d){return d.toLocaleDateString([], {month:'short',day:'numeric',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined})}
+function renderGoal(pts,tot){const el=$('#goal'),goal=LS.get('ahg.goal',null);
+ const form=`<form class=gform id=gform><label>Goal (e.g. 10M or 500k)<input id=gAmt inputmode=decimal autocomplete=off value="${goal?esc(gs(goal.gold).replace(/ g$/,'')):''}"></label><label>By<input id=gBy type=date value="${goal?esc(goal.by):''}"></label><button class="btn pri">Save</button>${goal?'<button class=btn type=button id=gClr>Remove</button>':''}<button class=btn type=button id=gCan>Cancel</button></form><div id=gMsg class="dn" style="font-size:13px"></div>`;
+ if(!goal||gEdit){el.innerHTML=`<div class=top><span class=l>Gold goal</span></div>${goal||gEdit?form:'<div><button class=btn id=gSet>Set a gold goal</button> <span class=mu style="font-size:13px">See how far along you are and the pace you need.</span></div>'}`;return}
+ const end=new Date(goal.by+'T23:59:59'),daysLeft=Math.max(0,(end-Date.now())/DAY),left=goal.gold-tot,p=Math.min(100,Math.max(0,tot/goal.gold*100));
+ // Your pace: change over the last 30 days (or as much history as there is).
+ const back=Math.min(30,pts.length?(D.at-pts[0].t)/DAY:0),then=back>=3?valueAt(pts,D.at-back*DAY):null,pace=then!=null?(tot-then)/back:null;
+ let x;
+ if(left<=0)x=`<span class=up>Goal reached!</span> You're ${gs(-left)} over.`;
+ else if(daysLeft<=0)x=`<span class=dn>The date has passed.</span> ${gs(left)} to go. Set a new date?`;
+ else{const need=left/daysLeft;x=`${gs(left)} to go in ${Math.ceil(daysLeft)} days: <b>${gs(need)} a day</b>.`;
+  if(pace!=null){if(pace<=0)x+=` <span class=dn>Your gold went down over the last ${Math.round(back)} days.</span>`;
+   else{const yrs=left/pace/365,eta=new Date(Date.now()+left/pace*DAY);x+=pace>=need?` <span class=up>On track</span> at your recent ${gs(pace)} a day, reaching it around ${dayStr(eta)}.`:yrs>2?` <span class=dn>Behind:</span> at your recent ${gs(pace)} a day it would take about ${Math.round(yrs)} years.`:` <span class=dn>Behind:</span> your recent pace of ${gs(pace)} a day gets there around ${dayStr(eta)}.`}}}
+ el.innerHTML=`<div class=top><span class=l>Gold goal: <b class=g>${esc(gs(goal.gold))}</b> by ${esc(dayStr(end))}</span><span><b>${p.toFixed(p<10?1:0)}%</b> <button class=btn id=gEd style="min-height:32px;margin-left:6px">Edit</button></span></div><div class=gbar role=progressbar aria-valuenow="${p.toFixed(0)}" aria-valuemin=0 aria-valuemax=100><div style="width:${p.toFixed(1)}%"></div></div><div class=x>${x}</div>`}
+$('#goal').addEventListener('click',e=>{const t=e.target;
+ if(t.id==='gSet'||t.id==='gEd'){gEdit=true;render();$('#gAmt')?.focus()}
+ else if(t.id==='gCan'){gEdit=false;render()}
+ else if(t.id==='gClr'){LS.del('ahg.goal');AHSync.touch();gEdit=false;render()}});
+$('#goal').addEventListener('submit',e=>{e.preventDefault();const g=parseBig($('#gAmt').value),by=$('#gBy').value;
+ if(!(g>0)){$('#gMsg').textContent='Type an amount like 10M, 500k or 250000.';return}
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(by)){$('#gMsg').textContent='Pick a date.';return}
+ LS.set('ahg.goal',{gold:g,by});AHSync.touch();gEdit=false;render()});
 
 function renderProfit(ah){const by={};
  for(const x of ah){const id=bid(x.i);if(!id)continue;const r=by[id]||(by[id]={id,sq:0,sv:0,bq:0,bv:0});if(x.k==='sold'){r.sq+=x.q;r.sv+=x.p*x.q}else if(x.k==='bought'){r.bq+=x.q;r.bv+=x.p*x.q}}
@@ -345,24 +382,22 @@ let armed=false;
 $('#forget').addEventListener('click',async()=>{if(!armed){armed=true;$('#forget').textContent='Tap again to delete everything';setTimeout(()=>{armed=false;$('#forget').textContent='Delete my data from the site'},5000);return}
  try{await getJ('/api/mygold',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,data:null})});LS.del('ahg.mykey');key=null;D=null;location.reload()}catch(e){$('#pmsg').textContent='Couldn’t delete: '+e.message}});
 // ---------- link a phone ----------
-async function usePair(){const raw=$('#paircode').value.trim();const msg=$('#pairmsg');msg.className='';
- const m=raw.match(/#([A-Za-z0-9_-]{24,64})\s*$/);
- try{let k;if(m)k=m[1];else{const c=raw.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6)throw new Error('Type the 6-letter code from your PC.');msg.textContent='Linking…';k=(await getJ('/api/mygold?code='+c)).key}
-  key=k;LS.set('ahg.mykey',k);msg.textContent='Linked. Loading your gold…';
+async function usePair(){const msg=$('#pairmsg');msg.className='';msg.textContent='Linking…';
+ try{key=await AHSync.useCode($('#paircode').value);msg.textContent='Linked. Loading your gold…';
   D=(await getJ('/api/mygold?key='+encodeURIComponent(key))).data;setLink();render();await loadMeta(ids());render()}
  catch(e){msg.className='dn';msg.textContent=e.message}}
 $('#pairgo').addEventListener('click',usePair);
 $('#paircode').addEventListener('keydown',e=>{if(e.key==='Enter')usePair()});
 let pairT=null;
 $('#mkpair').addEventListener('click',async()=>{const o=$('#pairout');clearInterval(pairT);
- try{if(!key)throw new Error('Upload your TSM file first.');const {code}=await getJ('/api/mygold',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,pair:true})});
+ try{if(!key)throw new Error('Upload your TSM file first.');const code=await AHSync.makeCode();
   const end=Date.now()+6e5;const tick=()=>{const s=Math.max(0,Math.round((end-Date.now())/1e3));o.innerHTML=s?`<span class=code>${code}</span><br>On your phone, open AH Glass → My gold and type this code. It works once and expires in ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}.`:'That code expired. Press Link a phone for a new one.';if(!s)clearInterval(pairT)};tick();pairT=setInterval(tick,1e3)}
  catch(e){o.textContent='Couldn’t make a code: '+e.message}});
 
 const ch=$('#chart');ch.addEventListener('pointermove',hover);ch.addEventListener('pointerdown',hover);ch.addEventListener('pointerleave',unhover);
 const chartRO=new ResizeObserver(()=>{if(D)drawChart(series(),range?D.at-range*DAY:0)});chartRO.observe(ch);
 
-(async()=>{setLink();if(!key){$('#pairbox').classList.add('on');return}status('Loading…');
+(async()=>{setLink();if(!key){$('#pairbox').classList.add('on');return}status('Loading…');AHSync.pull().then(ch=>{if(ch&&D)render()}).catch(()=>{});
  try{D=(await getJ('/api/mygold?key='+encodeURIComponent(key))).data;render();await loadMeta(ids());render();status('')}
  catch(e){status('');$('#pairbox').classList.add('on');if(e.status!==404)banner('Couldn’t load your data: '+esc(e.message))}})();
 }

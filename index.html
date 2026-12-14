@@ -51,6 +51,7 @@ header{border-bottom:1px solid var(--ln);background:var(--bg);position:sticky;to
   <span id="status" role="status"></span>
   <span class="sp"></span>
   <button class="btn pri" id="install" hidden>Install app</button>
+  <button class="btn" id="syncBtn" title="Same items and stars on every device">Sync</button>
   <a class="btn" href="/me.html" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)">My gold</a>
   <button class="btn" id="refresh">Refresh</button>
  </div>
@@ -160,6 +161,13 @@ h3{font-size:15px;margin:20px 0 4px}
 .dr{display:grid;grid-template-columns:90px 1fr 80px;gap:10px;align-items:center;font-size:12.5px}
 .dr .b{height:16px;border-radius:3px;background:var(--gd)}
 .dr .q{text-align:right;color:var(--mu)}
+.hm{display:grid;grid-template-columns:34px repeat(24,minmax(0,1fr));gap:2px;margin-top:10px;font-size:11px}
+.hm .c{height:16px;border-radius:2px;background:#1b2027}
+.hm .dl{color:var(--mu);line-height:16px}
+.hm .hl{color:var(--mu);grid-column:span 6;padding-top:2px}
+.hsum{font-size:13.5px;margin-top:4px}
+.hkey{display:flex;gap:14px;font-size:12px;color:var(--mu);margin-top:6px;align-items:center;flex-wrap:wrap}
+.hkey i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:4px}
 </style>
 <div class="ov" id="det" role="dialog" aria-modal="true" aria-labelledby="dName">
  <div class="md">
@@ -176,6 +184,7 @@ h3{font-size:15px;margin:20px 0 4px}
    <div class="seg" id="ctp"><button data-c="line">Line</button><button data-c="candle">Candles</button></div>
   </div>
   <div class="cw"><svg id="chart" role="img" aria-label="Price history chart"></svg><div id="tip"></div></div>
+  <div id="dHeat"></div>
   <div id="dWall"><h3>Listings wall</h3>
   <div class="mu" style="font-size:13px">How much is listed at each price. Big bars are walls that cap how far the price can climb before sellers undercut.</div>
   <div class="dp" id="dDepth"></div></div>
@@ -201,7 +210,22 @@ h3{font-size:15px;margin:20px 0 4px}
  </div>
 </div>
 
+<div class="ov" id="sync" role="dialog" aria-modal="true" aria-labelledby="sT">
+ <div class="md" style="width:min(520px,100%)">
+  <div class="mh"><h2 id="sT">Sync devices</h2><button class="x" id="sX" aria-label="Close">×</button></div>
+  <p class="mu" style="font-size:14px;margin:12px 0 0">Keep your tracked items, ★ stars and gold goal the same on your phone and PC. My Gold links at the same time.</p>
+  <h3>On the device you set up first</h3>
+  <button class="btn pri" id="sMake">Get a code</button>
+  <div id="sCode" class="mu" role="status" style="margin-top:10px;font-size:13.5px"></div>
+  <h3>On the other device</h3>
+  <div class="fm" style="margin-top:6px"><div class="row"><input id="sIn" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="6-letter code" aria-label="Code from your other device" style="flex:1 1 180px;text-transform:uppercase;letter-spacing:.12em;font-weight:700"><button class="btn pri" id="sGo">Link</button></div></div>
+  <div id="sMsg" role="status" style="margin-top:8px;font-size:13.5px"></div>
+  <p class="mu" id="sState" style="font-size:12.5px;margin:16px 0 0"></p>
+ </div>
+</div>
+
 <style>
+.code{font-size:28px;font-weight:800;letter-spacing:.18em;color:var(--gd)}
 .fm{display:grid;gap:12px;margin-top:14px}
 .fm label{display:grid;gap:5px;font-size:13px;color:var(--mu)}
 .fm input,.fm select{min-height:44px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);padding:0 12px;font-size:16px}
@@ -210,6 +234,7 @@ h3{font-size:15px;margin:20px 0 4px}
 .fm a{color:var(--gd)}
 #setMsg{font-size:13.5px;color:var(--gd)}
 </style>
+<script src="/sync.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -301,6 +326,12 @@ function renderTable(){
  <td>${it.listed===false?'<span class=mu>Not listed</span>':money(it.price)}</td><td>${pct(it.c1)}</td><td>${pct(it.c24)}</td><td>${pct(it.c168)}</td><td>${num(it.qty)}</td><td class=g>${gs(it.val)}</td><td>${spark(it)}</td></tr>`}).join(''):
  `<tr><td colspan=10 class=empty>${cat==='Watchlist'?'Tap ★ on any item to pin it here.':items.length?'No items match.':'You\'re not tracking anything yet. Tap <b>+ Add items</b> to pick what to follow.'}</td></tr>`}
 
+// ---------- chart markers: weekly reset and patch days (US, Tuesday maintenance ~15:00 UTC) ----------
+// Add new patches here as they come out: [name, 'YYYY-MM-DD'] (the US release day).
+const PATCHES=[['Midnight','2026-03-02'],['12.0.5','2026-04-21'],['12.0.7','2026-06-16'],['12.1','2026-08-11'],['Season 2','2026-08-18'],['12.1.5','2026-10-13'],['12.1.7','2026-12-01']];
+const PATCH_H=Object.fromEntries(PATCHES.map(([n,d])=>[Math.floor(Date.parse(d+'T15:00:00Z')/36e5),n]));
+function markers(t0,t1){const out=[];for(let h=Math.ceil(t0);h<=t1;h++){const d=new Date(h*36e5);if(PATCH_H[h])out.push({t:h,label:PATCH_H[h],patch:true});else if(d.getUTCDay()===2&&d.getUTCHours()===15)out.push({t:h,label:'Reset'})}return out}
+
 // ---------- detail ----------
 function find(id){return id==='token'?token:items.find(i=>String(i.id)===String(id))}
 function openDetail(id){sel=find(id);if(!sel)return;const it=sel;
@@ -311,7 +342,31 @@ function openDetail(id){sel=find(id);if(!sel)return;const it=sel;
  const mx=Math.max(1,...it.depth.map(d=>d[1]));
  $('#dDepth').innerHTML=it.depth.length?'':'<div class=mu style="padding:10px 0">Nothing listed right now.</div>';if(it.depth.length)$('#dDepth').innerHTML=it.depth.map(([p,v],i)=>`<div class=dr><span>${i===it.depth.length-1&&it.dPlus?'≥ ':''}${money(p)}</span><div><div class=b style="width:${Math.max(.5,v/mx*100).toFixed(1)}%;opacity:${(.25+.75*v/mx).toFixed(2)}"></div></div><span class=q>${num(v)}</span></div>`).join('');
  $('#dAl').style.display=mode==='live'&&typeof it.id==='number'?'':'none';$('#alIn').value=it.target?gold(it.target):'';$('#alMsg').textContent=it.target?`Pings when the price goes under ${gold(it.target)}.`:'';
- setSeg();$('#det').classList.add('on');document.body.style.overflow='hidden';drawChart();$('#dX').focus()}
+ setSeg();renderHeat(it);$('#det').classList.add('on');document.body.style.overflow='hidden';drawChart();$('#dX').focus()}
+// Price by weekday and hour (your local time), each hour compared with the average of the 24 hours around it,
+// so a rising or falling trend doesn't paint whole days green or red.
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DAYF=['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'];
+function hourName(h){return h===0?'12 AM':h<12?h+' AM':h===12?'12 PM':(h-12)+' PM'}
+function heat(it){const hs=it.hist.filter(p=>p[1]>0);if(hs.length<24*7*.6||hs[hs.length-1][0]-hs[0][0]<24*7)return null;
+ const by=new Map(hs.map(p=>[p[0],p[1]])),cell=new Array(168).fill(0),cn=new Array(168).fill(0),hr=new Array(24).fill(0),hn=new Array(24).fill(0),dy=new Array(7).fill(0),dn=new Array(7).fill(0);
+ for(const [h,p] of hs){let s=0,n=0;for(let k=h-12;k<=h+12;k++){const v=by.get(k);if(v){s+=v;n++}}if(n<16)continue;
+  const r=p/(s/n)-1,d=new Date(h*36e5),wd=d.getDay(),ho=d.getHours();cell[wd*24+ho]+=r;cn[wd*24+ho]++;hr[ho]+=r;hn[ho]++;dy[wd]+=r;dn[wd]++}
+ const avg=(a,n)=>a.map((v,i)=>n[i]?v/n[i]*100:null);
+ return{cell:avg(cell,cn),hour:avg(hr,hn),day:avg(dy,dn),days:Math.round((hs[hs.length-1][0]-hs[0][0])/24)}}
+function renderHeat(it){const el=$('#dHeat'),h=heat(it),tk=it.isToken;
+ const title=tk?'Cheapest and priciest times':'Best time to sell';
+ if(!h){el.innerHTML=`<h3>${title}</h3><div class=mu style="font-size:13px">Needs about a week of hourly prices for this item. It fills in on its own.</div>`;return}
+ const best=(a,dir)=>{let bi=-1;a.forEach((v,i)=>{if(v!=null&&(bi<0||dir*(v-a[bi])>0))bi=i});return bi};
+ const fp=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(1)+'%';
+ const hiH=best(h.hour,1),loH=best(h.hour,-1),hiD=best(h.day,1),loD=best(h.day,-1);
+ const mx=Math.max(.5,...h.cell.filter(v=>v!=null).map(Math.abs));
+ const col=v=>v==null?'#1b2027':v>=0?`rgba(14,203,129,${(.12+.88*Math.min(1,v/mx)).toFixed(2)})`:`rgba(246,70,93,${(.12+.88*Math.min(1,-v/mx)).toFixed(2)})`;
+ let g='';for(let d=0;d<7;d++){g+=`<span class=dl>${DAYS[d]}</span>`;for(let ho=0;ho<24;ho++){const v=h.cell[d*24+ho];g+=`<span class=c style="background:${col(v)}" title="${DAYS[d]} ${hourName(ho)}: ${v==null?'no data':fp(v)}"></span>`}}
+ g+=`<span></span>`+[0,6,12,18].map(x=>`<span class=hl>${hourName(x)}</span>`).join('');
+ const sum=tk?`Usually cheapest around <b>${hourName(loH)}</b> (${fp(h.hour[loH])}) and on <b>${DAYF[loD]}</b> (${fp(h.day[loD])}). Priciest around ${hourName(hiH)} (${fp(h.hour[hiH])}).`
+  :`Sells highest around <b>${hourName(hiH)}</b> (${fp(h.hour[hiH])}) and on <b>${DAYF[hiD]}</b> (${fp(h.day[hiD])}). Cheapest to buy around ${hourName(loH)} (${fp(h.hour[loH])}) and on ${DAYF[loD]}.`;
+ el.innerHTML=`<h3>${title}</h3><div class=hsum>${sum}</div><div class=hm role="img" aria-label="Price by weekday and hour">${g}</div><div class=hkey><span><i style="background:#0ecb81"></i>higher than that day's average</span><span><i style="background:#f6465d"></i>lower</span><span>Your local time · last ${h.days} days</span></div>`}
 function closeOv(id){$(id).classList.remove('on');document.body.style.overflow='';$('#tip').style.display='none'}
 function setSeg(){for(const b of document.querySelectorAll('#rng button'))b.classList.toggle('on',b.dataset.r===range);for(const b of document.querySelectorAll('#ctp button'))b.classList.toggle('on',b.dataset.c===ctype)}
 let geo=null;
@@ -327,6 +382,7 @@ function drawChart(){const svg=$('#chart');if(!sel||!$('#det').classList.contain
  let g='';for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4,y=Y(v);g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y}" y2="${y}" stroke="#252b33"/><text x="${W-P.r+8}" y="${y+4}">${gs(v)}</text>`}
  const fmt=t=>{const d=new Date(t*36e5);return range==='24h'?d.toLocaleTimeString([], {hour:'numeric'}):d.toLocaleDateString([], {month:'short',day:'numeric'})};
  for(let i=0;i<4;i++){const t=t0+(t1-t0)*(i+.5)/4;g+=`<text x="${X(t)}" y="${H-6}" text-anchor="middle">${fmt(t)}</text>`}
+ for(const m of markers(t0,t1)){const x=X(m.t).toFixed(1);g+=`<line x1="${x}" x2="${x}" y1="${P.t}" y2="${P.t+ih}" stroke="${m.patch?'#f0b90b':'#3a424d'}" stroke-dasharray="${m.patch?'4 3':'2 4'}"/><text x="${+x+4}" y="${P.t+10}" style="fill:${m.patch?'#f0b90b':'#5c6570'};font-size:10.5px">${esc(m.label)}</text>`}
  const up=ser[ser.length-1].c>=ser[0].o,col=up?'#0ecb81':'#f6465d';
  if(ctype==='candle'){const bw=Math.max(1.5,Math.min(14,iw/ser.length*.65));for(const s of ser){const x=X(s.t),u=s.c>=s.o,c=u?'#0ecb81':'#f6465d',y1=Y(Math.max(s.o,s.c)),y2=Y(Math.min(s.o,s.c));g+=`<line x1="${x}" x2="${x}" y1="${Y(s.h)}" y2="${Y(s.l)}" stroke="${c}"/><rect x="${x-bw/2}" y="${y1}" width="${bw}" height="${Math.max(1,y2-y1)}" fill="${c}"/>`}}
  else{const d=ser.map((s,i)=>`${i?'L':'M'}${X(s.t).toFixed(1)},${Y(s.c).toFixed(1)}`).join('');
@@ -347,14 +403,15 @@ function banner(h){const b=$('#ban');b.innerHTML=h;b.classList.toggle('on',!!h)}
 const TS={'Herb':'Herbs','Metal & Stone':'Ore','Leather':'Leather','Cloth':'Cloth','Enchanting':'Enchanting','Cooking':'Fish & Meat','Jewelcrafting':'Gems','Inscription':'Inscription','Parts':'Parts','Elemental':'Elemental'};
 function catOf(c,s){if(c==='Tradeskill')return TS[s]||'Reagents';return{Consumable:'Consumables',Gem:'Gems',Reagent:'Reagents','Item Enhancement':'Enhancements',Recipe:'Recipes'}[c]||c||'Other'}
 const tracked=()=>LS.get('ahg.track',null);
-const setTracked=a=>LS.set('ahg.track',[...new Set(a.map(Number))]);
+const setTracked=a=>{LS.set('ahg.track',[...new Set(a.map(Number))]);window.AHSync&&AHSync.touch()};
+const saveWatch=()=>{LS.set('ahg.watch',[...watch]);window.AHSync&&AHSync.touch()};
 async function getJ(url,opt){const r=await fetch(url,opt);let j;try{j=await r.json()}catch(e){throw new Error('server error ('+r.status+')')}if(!r.ok)throw new Error(j.error||('server error '+r.status));return j}
 let token=null;
 function toToken(h){return h&&h.length?{id:'token',name:'WoW Token',cat:'Region price, updated by Blizzard',ql:'EPIC',hist:h,depth:[],listed:true,isToken:true}:null}
 function toItem(x){return{id:x.id,rank:x.rank,of:x.of,target:x.target,name:x.name,cat:catOf(x.cls,x.sub),ql:x.ql,hist:x.hist||[],min:x.min,depth:x.depth||[],dPlus:true,listed:x.listed,val0:x.val??0}}
 async function loadLive(){if(busy)return;busy=true;$('#refresh').disabled=true;status('Loading prices…');
  try{let tr=tracked();const j=await getJ('/api/market?'+(tr?'ids='+tr.join(','):'popular=1'));
-  if(!tr){tr=j.popular||[];setTracked(tr)}
+  if(!tr){tr=j.popular||[];LS.set('ahg.track',tr.map(Number))}
   REG=j.region||'us';items=j.items.map(toItem);token=toToken(j.token);mode='live';lastLive=j.updatedAt||Date.now();banner('');status('');render();
   if(!items.length){banner('Pick the items you want to follow. Tap <b>+ Add items</b> to search by name.');openAdd()}
   else{const hrs=new Set(items.flatMap(i=>i.hist.map(p=>p[0]))).size;if(hrs<25)banner(`Prices are live. The site has saved <b>${hrs}</b> hourly snapshot${hrs===1?'':'s'} for these items so far, so the 24h and 7d columns fill in over the next day.`)}
@@ -386,7 +443,7 @@ async function saveAlert(target){const it=sel;if(!it)return;$('#alMsg').textCont
   $('#alMsg').textContent=j.target==null?'Alert removed.':j.pinged?`Saved. It's already under ${gold(j.target)}, so a ping just went to Discord.`:j.pingError?`Saved, but Discord didn't get the ping: ${j.pingError}`:`Saved. The Discord channel gets a ping when it goes under ${gold(j.target)}.`;
   $('#alIn').value=j.target?gold(j.target):'';renderTable()}
  catch(e){$('#alMsg').textContent='Couldn’t save: '+e.message}}
-function removeItem(id){setTracked((tracked()||[]).filter(x=>x!==+id));watch.delete(String(id));LS.set('ahg.watch',[...watch]);items=items.filter(i=>String(i.id)!==String(id));render();closeOv('#det')}
+function removeItem(id){setTracked((tracked()||[]).filter(x=>x!==+id));watch.delete(String(id));saveWatch();items=items.filter(i=>String(i.id)!==String(id));render();closeOv('#det')}
 
 // ---------- events ----------
 $('#openAdd').addEventListener('click',openAdd);$('#aX').addEventListener('click',()=>closeOv('#add'));
@@ -402,7 +459,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeOv('#det');clo
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;cat=b.dataset.c;LS.set('ahg.cat',cat);renderTabs();renderTable()});
 $('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();renderTable()});
 $('#thr').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;sort=sort.k===k?{k,d:-sort.d}:{k,d:k==='name'?1:-1};renderTable()});
-$('#tb').addEventListener('click',e=>{const s=e.target.closest('[data-s]');if(s){const id=s.dataset.s;watch.has(id)?watch.delete(id):watch.add(id);LS.set('ahg.watch',[...watch]);renderTable();return}const r=e.target.closest('tr.row');if(r)openDetail(r.dataset.id)});
+$('#tb').addEventListener('click',e=>{const s=e.target.closest('[data-s]');if(s){const id=s.dataset.s;watch.has(id)?watch.delete(id):watch.add(id);saveWatch();renderTable();return}const r=e.target.closest('tr.row');if(r)openDetail(r.dataset.id)});
 for(const id of ['#trk','#cards'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openDetail(b.dataset.id)});
 $('#rng').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;range=b.dataset.r;setSeg();drawChart()});
 $('#ctp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ctype=b.dataset.c;setSeg();drawChart()});
@@ -416,9 +473,26 @@ addEventListener('appinstalled',()=>{installEv=null;$('#install').hidden=true});
 $('#install').addEventListener('click',async()=>{if(!installEv)return;installEv.prompt();try{await installEv.userChoice}catch(e){}installEv=null;$('#install').hidden=true});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('/sw.js').catch(()=>{});
 
+// ---------- sync devices ----------
+function syncState(){$('#sState').textContent=AHSync.key()?'This device has a sync key. Linking another device shares it.':'This device isn\'t linked yet.'}
+$('#syncBtn').addEventListener('click',()=>{$('#sync').classList.add('on');document.body.style.overflow='hidden';$('#sMsg').textContent='';syncState()});
+$('#sX').addEventListener('click',()=>closeOv('#sync'));
+$('#sync').addEventListener('click',e=>{if(e.target===e.currentTarget)closeOv('#sync')});
+let sT=null;
+$('#sMake').addEventListener('click',async()=>{const o=$('#sCode');clearInterval(sT);o.textContent='Making a code…';
+ try{const code=await AHSync.makeCode(),end=Date.now()+6e5;syncState();
+  const tick=()=>{const t=Math.max(0,Math.round((end-Date.now())/1e3));o.innerHTML=t?`<span class=code>${code}</span><br>Type it on your other device under Sync (or My gold). Works once, expires in ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}.`:'That code expired. Press Get a code again.';if(!t)clearInterval(sT)};tick();sT=setInterval(tick,1e3)}
+ catch(e){o.textContent='Couldn’t make a code: '+e.message}});
+async function linkCode(){const m=$('#sMsg');m.className='';m.textContent='Linking…';
+ try{await AHSync.useCode($('#sIn').value);watch.clear();for(const w of LS.get('ahg.watch',[]))watch.add(w);m.className='up';m.textContent='Linked. Your items and stars are loading.';$('#sIn').value='';syncState();busy=false;await loadLive()}
+ catch(e){m.className='dn';m.textContent=e.message}}
+$('#sGo').addEventListener('click',linkCode);
+$('#sIn').addEventListener('keydown',e=>{if(e.key==='Enter')linkCode()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOv('#sync')});
+
 cat=LS.get('ahg.cat','All');
 render();
-loadLive();
+(async()=>{try{if(window.AHSync&&await AHSync.pull()){watch.clear();for(const w of LS.get('ahg.watch',[]))watch.add(w)}}catch(e){}loadLive()})();
 setInterval(()=>{renderMode();if(mode==='live'&&Date.now()-lastLive>36e5*1.05&&!busy)loadLive()},6e4);
 }
 </script>

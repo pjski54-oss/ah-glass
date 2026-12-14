@@ -39,7 +39,17 @@ The channel gets a ping when:
 - an item's price goes under its target. It pings once, then again only after the price climbs back over and dips under again.
 - a tracked item falls 15% or more below its average for the last 6 hours. It won't repeat within 6 hours unless it falls another 10%. Set `DROP_PCT` to change the 15%.
 
-Both checks use the average of the cheapest 5% of units, so a single cheap bait listing doesn't set them off. Anyone with the site link can set targets.
+- a tracked item's **supply** moves sharply against its last 6 hours: units listed fall 40% or more (the price may climb) or more than double (the price may fall). Only items with at least 500 units listed count, and at most 5 supply pings go out an hour, biggest moves first. Change these with `SUPPLY_DROP_PCT`, `SUPPLY_FLOOD_PCT` and `SUPPLY_MIN_UNITS`.
+
+The price checks use the average of the cheapest 5% of units, so a single cheap bait listing doesn't set them off. Anyone with the site link can set targets.
+
+## Sync devices
+
+Press **Sync** at the top of the market page on your PC, then **Get a code**. On your phone, open **Sync** (or My gold) and type the code. Tracked items, ★ stars, the gold goal and My Gold then stay the same on both. Codes work once and expire after 10 minutes.
+
+## Chart markers
+
+Price charts mark the weekly reset (Tuesdays) and patch days. Add new patches to the `PATCHES` list in `index.html`.
 
 ## Install as an app (Android)
 
