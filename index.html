@@ -292,7 +292,19 @@ const watch=new Set(LS.get('ahg.watch',[]));
 function last(it){return it.hist[it.hist.length-1]}
 function chg(it,h){const hs=it.hist;if(!hs||hs.length<2)return null;const L=hs[hs.length-1],t=L[0]-h;let p=null;for(let i=hs.length-2;i>=0;i--){if(hs[i][0]<=t){p=hs[i];break}}if(!p)return null;return(L[1]/p[1]-1)*100}
 function enrich(){if(token){const L=last(token);token.price=L?L[1]:null;token.c1=chg(token,1);token.c24=chg(token,24);token.c168=chg(token,168)}
- for(const it of items){const L=last(it),off=it.listed===false;it.price=L?L[1]:null;it.qty=off?0:(L?L[2]:0);it.val=off?0:(it.val0??(L?L[1]*L[2]:0));it.c1=off?null:chg(it,1);it.c24=off?null:chg(it,24);it.c168=off?null:chg(it,168)}}
+ for(const it of items){const L=last(it),off=it.listed===false;it.price=L?L[1]:null;it.qty=off?0:(L?L[2]:0);it.val=off?0:(it.val0??(L?L[1]*L[2]:0));it.c1=off?null:chg(it,1);it.c24=off?null:chg(it,24);it.c168=off?null:chg(it,168);it.vol=off?null:swing(it);it.spd=off?null:speed(it)}
+ if(cat==='Flips')for(const it of items)it.flip=it.listed===false?null:flipOf(it)}
+// Swing: the average day's high-to-low range over the last 7 days, as % of that day's average price.
+function swing(it){const hs=it.hist;if(!hs||hs.length<36)return null;const L=hs[hs.length-1][0],r=[];
+ for(let k=0;k<7;k++){const d=hs.filter(p=>p[0]>L-24*(k+1)&&p[0]<=L-24*k);if(d.length<12)continue;let mn=Infinity,mx=-Infinity,s=0;for(const p of d){mn=Math.min(mn,p[1]);mx=Math.max(mx,p[1]);s+=p[1]}r.push((mx-mn)/(s/d.length)*100)}
+ return r.length>=2?r.reduce((a,b)=>a+b,0)/r.length:null}
+// Sold/hr: units that left the AH between hourly snapshots over the last 24h. New listings hide some sales, so it's a floor.
+function speed(it){const hs=it.hist;if(!hs||hs.length<6)return null;const L=hs[hs.length-1][0],d=hs.filter(p=>p[0]>L-25);let gone=0,n=0;
+ for(let i=1;i<d.length;i++){if(d[i][0]-d[i-1][0]!==1)continue;gone+=Math.max(0,d[i-1][2]-d[i][2]);n++}return n>=6?gone/n:null}
+// Flip: buy at the item's usual cheapest hour, sell at its usual priciest, after the 5% AH cut.
+function flipOf(it){const h=it.fcHeat!==undefined?it.fcHeat:(it.fcHeat=heat(it));if(!h)return null;let lo=-1,hi=-1;
+ h.hour.forEach((v,i)=>{if(v==null)return;if(lo<0||v<h.hour[lo])lo=i;if(hi<0||v>h.hour[hi])hi=i});if(lo<0)return null;
+ const net=((1+h.hour[hi]/100)*.95/(1+h.hour[lo]/100)-1)*100;return{lo,hi,net}}
 
 // ---------- render ----------
 function render(){enrich();renderMode();renderTicker();renderCards();renderTabs();renderTable()}
@@ -318,22 +330,23 @@ function renderCards(){const tv=items.reduce((s,i)=>s+i.val,0);let pv=0,ok=false
  <div class="cd mv"><div class=l>Top gainers 24h</div><div class=lst>${lst(gain)}</div></div>
  <div class="cd mv"><div class=l>Top losers 24h</div><div class=lst>${lst(lose)}</div></div>`;
  $('#headline').textContent=avg==null?'Commodity market':`Market ${avg>=0?'up':'down'} ${Math.abs(avg).toFixed(1)}% today${gain[0]?`, led by ${gain[0].name}`:''}`}
-function renderTabs(){const cats=['All','Watchlist',...[...new Set(items.map(i=>i.cat))].sort()];if(!cats.includes(cat))cat='All';
- $('#tabs').innerHTML=cats.map(c=>`<button class="tab${c===cat?' on':''}" role="tab" aria-selected="${c===cat}" data-c="${esc(c)}">${c==='Watchlist'?'★ ':''}${esc(c)}</button>`).join('')}
-const COLS=[['','',''],['#','',''],['Item','name','L it'],['Price','price',''],['1h','c1',''],['24h','c24',''],['7d','c168',''],['Listed','qty',''],['Market value','val',''],['Last 7 days','','']];
+function renderTabs(){const cats=['All','Watchlist','Flips',...[...new Set(items.map(i=>i.cat))].sort()];if(!cats.includes(cat))cat='All';
+ $('#tabs').innerHTML=cats.map(c=>`<button class="tab${c===cat?' on':''}" role="tab" aria-selected="${c===cat}" data-c="${esc(c)}">${c==='Watchlist'?'★ ':c==='Flips'?'⇅ ':''}${esc(c)}</button>`).join('')}
+const COLS=[['','',''],['#','',''],['Item','name','L it'],['Price','price',''],['1h','c1',''],['24h','c24',''],['7d','c168',''],['Listed','qty',''],['Swing','vol',''],['Sold/hr','spd',''],['Market value','val',''],['Last 7 days','','']];
 function spark(it){const hs=it.hist.slice(-168);if(hs.length<2)return '<span class=mu>—</span>';let mn=Infinity,mx=-Infinity;for(const p of hs){mn=Math.min(mn,p[1]);mx=Math.max(mx,p[1])}
  const rg=mx-mn||1,pts=hs.map((p,i)=>`${(i/(hs.length-1)*110).toFixed(1)},${(27-(p[1]-mn)/rg*24).toFixed(1)}`).join(' ');const up=hs[hs.length-1][1]>=hs[0][1];
  return `<svg class=spk viewBox="0 0 110 30" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${up?'#0ecb81':'#f6465d'}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`}
 function renderTable(){
  $('#thr').innerHTML=COLS.map(([l,k,c])=>`<th class="${c}${k&&sort.k===k?' on':''}" ${k?`data-k="${k}"`:''}>${l}${k&&sort.k===k?(sort.d<0?' ↓':' ↑'):''}</th>`).join('');
- let rows=items.filter(i=>(cat==='All'||(cat==='Watchlist'?watch.has(String(i.id)):i.cat===cat))&&(!q||i.name.toLowerCase().includes(q)));
+ let rows=items.filter(i=>(cat==='All'||(cat==='Watchlist'?watch.has(String(i.id)):cat==='Flips'?i.flip&&i.flip.net>0.5:i.cat===cat))&&(!q||i.name.toLowerCase().includes(q)));
  rows.sort((a,b)=>{const x=a[sort.k],y=b[sort.k];if(sort.k==='name')return sort.d*x.localeCompare(y);return sort.d*((x??-1e9)-(y??-1e9))});
+ if(cat==='Flips')rows.sort((a,b)=>b.flip.net-a.flip.net);
  if(cat==='All')rows.sort((a,b)=>watch.has(String(b.id))-watch.has(String(a.id)));
  $('#tb').innerHTML=rows.length?rows.map((it,i)=>{const w=watch.has(String(it.id));return `<tr class=row data-id="${esc(it.id)}">
  <td><button class="star${w?' on':''}" data-s="${esc(it.id)}" aria-label="${w?'Remove from':'Add to'} watchlist">★</button></td><td class=mu>${i+1}</td>
- <td class="L it"><div class=nm>${tile(it)}<span>${nm(it)}<small>${esc(it.cat)}${it.target?` · <span class=tg>alert under ${gs(it.target)}</span>`:''}</small></span></div></td>
- <td>${it.listed===false?'<span class=mu>Not listed</span>':money(it.price)}</td><td>${pct(it.c1)}</td><td>${pct(it.c24)}</td><td>${pct(it.c168)}</td><td>${num(it.qty)}</td><td class=g>${gs(it.val)}</td><td>${spark(it)}</td></tr>`}).join(''):
- `<tr><td colspan=10 class=empty>${cat==='Watchlist'?'Tap ★ on any item to pin it here.':items.length?'No items match.':'You\'re not tracking anything yet. Tap <b>+ Add items</b> to pick what to follow.'}</td></tr>`}
+ <td class="L it"><div class=nm>${tile(it)}<span>${nm(it)}<small>${cat==='Flips'&&it.flip?`<span class=up>Buy ~${hourName(it.flip.lo)}, sell ~${hourName(it.flip.hi)}: +${it.flip.net.toFixed(1)}% after the cut</span> · `:''}${esc(it.cat)}${it.target?` · <span class=tg>alert under ${gs(it.target)}</span>`:''}</small></span></div></td>
+ <td>${it.listed===false?'<span class=mu>Not listed</span>':money(it.price)}</td><td>${pct(it.c1)}</td><td>${pct(it.c24)}</td><td>${pct(it.c168)}</td><td>${num(it.qty)}</td><td title="Average daily high-to-low range, last 7 days">${it.vol==null?'<span class=mu>—</span>':it.vol.toFixed(1)+'%'}</td><td title="At least this many units sold per hour over the last day">${it.spd==null?'<span class=mu>—</span>':'~'+num(Math.round(it.spd))}</td><td class=g>${gs(it.val)}</td><td>${spark(it)}</td></tr>`}).join(''):
+ `<tr><td colspan=12 class=empty>${cat==='Flips'?'No flips right now: no item\'s usual daily swing beats the 5% AH cut. Items need about a week of hourly prices.':cat==='Watchlist'?'Tap ★ on any item to pin it here.':items.length?'No items match.':'You\'re not tracking anything yet. Tap <b>+ Add items</b> to pick what to follow.'}</td></tr>`}
 
 // ---------- chart markers: weekly reset and patch days (US, Tuesday maintenance ~15:00 UTC) ----------
 // Add new patches here as they come out: [name, 'YYYY-MM-DD'] (the US release day).
@@ -494,7 +507,7 @@ $('#refresh').addEventListener('click',()=>loadLive());
 $('#dX').addEventListener('click',()=>closeOv('#det'));
 for(const id of ['#det','#add'])$(id).addEventListener('click',e=>{if(e.target===e.currentTarget)closeOv(id)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeOv('#det');closeOv('#add')}});
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;cat=b.dataset.c;LS.set('ahg.cat',cat);renderTabs();renderTable()});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;cat=b.dataset.c;LS.set('ahg.cat',cat);if(cat==='Flips')enrich();renderTabs();renderTable()});
 $('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();renderTable()});
 $('#thr').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;sort=sort.k===k?{k,d:-sort.d}:{k,d:k==='name'?1:-1};renderTable()});
 $('#tb').addEventListener('click',e=>{const s=e.target.closest('[data-s]');if(s){const id=s.dataset.s;watch.has(id)?watch.delete(id):watch.add(id);saveWatch();renderTable();return}const r=e.target.closest('tr.row');if(r)openDetail(r.dataset.id)});
