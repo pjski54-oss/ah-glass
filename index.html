@@ -38,6 +38,14 @@ header{border-bottom:1px solid var(--ln);background:var(--bg);position:sticky;to
 .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:var(--pn2);border:1px solid var(--ln);font-size:13px;color:var(--mu)}
 .pill .dot{width:7px;height:7px;border-radius:50%;background:var(--mu)}
 .pill.live .dot{background:var(--up);box-shadow:0 0 0 3px #0ecb8133}
+.rlw{position:relative}
+.pill.rl{cursor:pointer;font:inherit;font-size:13px}
+.pill.rl.up .dot{background:var(--up);box-shadow:0 0 0 3px #0ecb8133}
+.pill.rl.down .dot{background:var(--dn);box-shadow:0 0 0 3px #f6465d33}
+.pill.rl.down{color:var(--dn);border-color:#f6465d66}
+.rlpop{position:absolute;top:calc(100% + 6px);left:0;z-index:30;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:10px;display:grid;gap:6px;width:260px;box-shadow:0 8px 24px #0008}
+.rlpop[hidden]{display:none}
+.rlpop input{min-height:40px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);color:var(--ink);padding:0 10px;font-size:16px}
 .sp{flex:1}
 .btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--ln);background:var(--pn2);font-weight:600;font-size:14px}
 .btn:hover{border-color:#3a424d}
@@ -48,6 +56,8 @@ header{border-bottom:1px solid var(--ln);background:var(--bg);position:sticky;to
  <div class="wrap hd">
   <div class="logo"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="#f0b90b"/><circle cx="13" cy="13" r="7.5" fill="none" stroke="#7a5a00" stroke-width="1.4"/><path d="M14.32 14.32L16.89 16.89M11.68 14.32L9.11 16.89M11.68 11.68L9.11 9.11M14.32 11.68L16.89 9.11" stroke="#7a5a00" stroke-width="1.5" stroke-linecap="round"/><circle cx="13" cy="13" r="2" fill="#7a5a00"/></svg>The <b>Vault</b></div>
   <span class="pill" id="mode"><span class="dot"></span><span id="modeTxt">Sample data</span></span>
+  <span class="rlw"><button class="pill rl" id="realm" aria-haspopup="dialog" aria-expanded="false" title="Your realm's status. Tap to change realm."><span class="dot"></span><span id="realmTxt">Realm status</span></button>
+   <div class="rlpop" id="rlPop" hidden><label for="rlIn" class="mu" style="font-size:12.5px">Your realm</label><input id="rlIn" list="rlList" autocomplete="off" placeholder="Start typing, e.g. Area 52"><datalist id="rlList"></datalist><div id="rlMsg" class="mu" style="font-size:12.5px"></div></div></span>
   <span id="status" role="status"></span>
   <span class="sp"></span>
   <button class="btn pri" id="install" hidden>Install app</button>
@@ -544,6 +554,27 @@ async function linkCode(){const m=$('#sMsg');m.className='';m.textContent='Linki
 $('#sGo').addEventListener('click',linkCode);
 $('#sIn').addEventListener('keydown',e=>{if(e.key==='Enter')linkCode()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOv('#sync')});
+
+// ---------- realm status ----------
+let realmList=null,rlTimer=null;
+function realmSlug(){const r=LS.get('ahg.realm',null);if(r)return r;let sq=null;try{sq=localStorage.getItem('squadRealm')}catch(e){}
+ return sq?sq.trim().toLowerCase().replace(/['’]/g,'').replace(/[\s_]+/g,'-'):null}
+async function loadRealm(){const sl=realmSlug(),b=$('#realm');clearTimeout(rlTimer);
+ if(!sl){b.className='pill rl';$('#realmTxt').textContent='Pick your realm';return}
+ try{const j=await getJ('/api/status?realm='+encodeURIComponent(sl));
+  b.className='pill rl '+(j.up===false?'down':j.up?'up':'');
+  $('#realmTxt').textContent=`${j.name} · ${j.up===false?'Down':j.up?'Up':'?'}${j.queue?' · Queue':''}`;
+  b.title=`${j.name}: ${j.status||'unknown'}${j.population?' · '+j.population+' population':''}${j.queue?' · login queue':''}. Checked ${new Date(j.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}. Tap to change realm.`}
+ catch(e){b.className='pill rl';$('#realmTxt').textContent='Realm status unavailable'}
+ rlTimer=setTimeout(loadRealm,(document.hidden?15:3)*6e4)}
+$('#realm').addEventListener('click',async e=>{e.stopPropagation();const p=$('#rlPop'),open=p.hidden;p.hidden=!open;$('#realm').setAttribute('aria-expanded',open);
+ if(!open)return;$('#rlIn').value='';$('#rlIn').focus();
+ if(!realmList){$('#rlMsg').textContent='Loading realms…';try{realmList=(await getJ('/api/status?realms=1')).realms;$('#rlList').innerHTML=realmList.map(r=>`<option value="${esc(r.name)}">`).join('');$('#rlMsg').textContent=''}catch(x){$('#rlMsg').textContent='Couldn\'t load the realm list.'}}});
+$('#rlIn').addEventListener('change',e=>{const v=e.target.value.trim().toLowerCase(),r=(realmList||[]).find(x=>x.name.toLowerCase()===v||x.slug===v);
+ if(!r){$('#rlMsg').textContent='Pick a realm from the list.';return}LS.set('ahg.realm',r.slug);$('#rlPop').hidden=true;$('#realm').setAttribute('aria-expanded',false);$('#realmTxt').textContent=r.name+' · …';loadRealm()});
+document.addEventListener('click',e=>{if(!e.target.closest('.rlw')){$('#rlPop').hidden=true;$('#realm').setAttribute('aria-expanded',false)}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadRealm()});
+loadRealm();
 
 cat=LS.get('ahg.cat','All');
 render();

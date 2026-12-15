@@ -1,9 +1,37 @@
+// GET /api/status?realm=area-52 → that realm's live status: { name, slug, up, status, population, queue }
+// GET /api/status?realms=1      → every US realm's name and slug, for the realm picker
 // GET /api/status → is the site healthy? Shows whether a Discord webhook is set (never the link
 // itself), the last hourly snapshot and its alert result, and every price alert with its last ping.
-import { ensureSchema, sql, discordHook, getMeta, hourNow, json, fail, REGION } from '../lib/core.js';
+import { ensureSchema, sql, discordHook, getMeta, hourNow, json, fail, REGION, blz } from '../lib/core.js';
 
-export async function GET() {
+const loc = x => (typeof x === 'string' ? x : x?.en_US || '');
+const cached = (j, secs) => new Response(JSON.stringify(j), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, s-maxage=${secs}, stale-while-revalidate=${secs}` } });
+
+async function realmStatus(slug) {
+  slug = String(slug).toLowerCase().replace(/[^a-z0-9-]/g, '');
+  if (!slug) return json({ error: 'Pick a realm' }, 400);
+  let r;
+  try { r = await blz(`/data/wow/realm/${slug}?namespace=dynamic-${REGION}&locale=en_US`); }
+  catch (e) { return json({ error: `Couldn't find the realm "${slug}"` }, 404); }
+  const href = r.connected_realm?.href || '';
+  const path = href.replace(/^https?:\/\/[^/]+/, '');
+  const c = path ? await blz(path.includes('locale=') ? path : path + '&locale=en_US') : {};
+  const type = c.status?.type || null;
+  return cached({ name: loc(r.name), slug: r.slug, up: type ? type === 'UP' : null, status: loc(c.status?.name) || null,
+    population: loc(c.population?.name) || null, queue: !!c.has_queue, at: Date.now() }, 60);
+}
+
+async function realmList() {
+  const j = await blz(`/data/wow/realm/index?namespace=dynamic-${REGION}&locale=en_US`);
+  const realms = (j.realms || []).map(r => ({ name: loc(r.name), slug: r.slug })).sort((a, b) => a.name.localeCompare(b.name));
+  return cached({ realms }, 86400);
+}
+
+export async function GET(request) {
   try {
+    const q = new URL(request.url).searchParams;
+    if (q.get('realm')) return await realmStatus(q.get('realm'));
+    if (q.get('realms')) return await realmList();
     await ensureSchema();
     const st = Object.fromEntries((await sql`SELECT k, v FROM state WHERE k IN ('snap_h', 'snap_at', 'snap_result')`).map(r => [r.k, r.v]));
     const alerts = await sql`SELECT a.id, a.target, l.mp, p.h AS ping_h FROM alerts a
