@@ -1,7 +1,7 @@
 // The Vault service worker: lets the app install and open offline.
 // The page itself loads fresh from the network when it can; prices (/api) are never cached.
-const CACHE = 'ahg-v2';
-const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
+const CACHE = 'ahg-v3';
+const SHELL = ['/', '/manifest.webmanifest', '/icons/vault-icon-192.png', '/icons/vault-icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
