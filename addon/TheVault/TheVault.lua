@@ -49,8 +49,8 @@ local function ago(t)
   if not t or t <= 0 then return "never" end
   local s = math.max(0, time() - t)
   if s < 90 then return "just now" end
-  if s < 3600 then return math.floor(s / 60) .. " min ago" end
-  if s < 172800 then return math.floor(s / 3600) .. " h ago" end
+  if s < 3600 then return math.floor(s / 60) .. "m ago" end
+  if s < 172800 then return math.floor(s / 3600) .. "h ago" end
   return math.floor(s / 86400) .. " days ago"
 end
 
@@ -190,11 +190,12 @@ local function startScan()
 end
 
 -- ---------- window (/vault) ----------
-local ROWS = 14
+local ROWS, ROWH, W = 14, 26, 620
 
 local function makeWindow()
   local f = CreateFrame("Frame", "TheVaultFrame", UIParent, "BackdropTemplate")
-  f:SetSize(430, 92 + ROWS * 20)
+  f:SetSize(W, 110 + ROWS * ROWH)
+  f:SetScale(TheVaultDB.scale or 1)
   f:SetPoint("CENTER")
   f:SetFrameStrata("HIGH")
   f:SetMovable(true); f:EnableMouse(true); f:SetClampedToScreen(true)
@@ -207,39 +208,43 @@ local function makeWindow()
   tinsert(UISpecialFrames, "TheVaultFrame") -- Escape closes it
   f:Hide()
 
-  local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  title:SetPoint("TOPLEFT", 12, -10)
+  local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+  title:SetPoint("TOPLEFT", 16, -14)
   title:SetText("The " .. GOLD .. "Vault|r")
 
-  local age = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  age:SetPoint("LEFT", title, "RIGHT", 10, -1)
+  local age = f:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+  age:SetPoint("LEFT", title, "RIGHT", 12, -2)
   f.age = age
 
   local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", 2, 2)
 
-  local heads = { { "Item", 12 }, { "Vault", 190 }, { "24h", 280 }, { "Live", 330 } }
+  -- column x positions (inside each row)
+  local X = { name = 0, price = 240, chg = 350, live = 425, when = 525 }
+  local heads = { { "Item", X.name }, { "Vault", X.price }, { "24h", X.chg }, { "Live", X.live }, { "Checked", X.when } }
   for _, h in ipairs(heads) do
-    local fs = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    fs:SetPoint("TOPLEFT", h[2], -40)
+    local fs = f:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+    fs:SetPoint("TOPLEFT", 16 + h[2], -54)
     fs:SetText(h[1])
   end
 
   f.rows = {}
   for i = 1, ROWS do
     local row = CreateFrame("Button", nil, f)
-    row:SetSize(406, 20)
-    row:SetPoint("TOPLEFT", 12, -38 - i * 20)
+    row:SetSize(W - 32, ROWH)
+    row:SetPoint("TOPLEFT", 16, -48 - i * ROWH)
     row:SetHighlightTexture("Interface\\Buttons\\WHITE8x8")
     row:GetHighlightTexture():SetVertexColor(1, 1, 1, 0.05)
-    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    row.name:SetPoint("LEFT", 0, 0); row.name:SetWidth(170); row.name:SetJustifyH("LEFT"); row.name:SetWordWrap(false)
-    row.price = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    row.price:SetPoint("LEFT", 178, 0)
-    row.chg = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    row.chg:SetPoint("LEFT", 268, 0)
-    row.live = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    row.live:SetPoint("LEFT", 318, 0)
+    local function col(x, w)
+      local fs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+      fs:SetPoint("LEFT", x, 0); fs:SetWidth(w); fs:SetJustifyH("LEFT"); fs:SetWordWrap(false)
+      return fs
+    end
+    row.name = col(X.name, 232)
+    row.price = col(X.price, 104)
+    row.chg = col(X.chg, 70)
+    row.live = col(X.live, 96)
+    row.when = col(X.when, 76)
     row:SetScript("OnEnter", function(self)
       if not self.id then return end
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -259,15 +264,15 @@ local function makeWindow()
   end)
 
   local btn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-  btn:SetSize(150, 24)
-  btn:SetPoint("BOTTOMLEFT", 10, 10)
+  btn:SetSize(180, 28)
+  btn:SetPoint("BOTTOMLEFT", 14, 14)
   btn:SetText("Check live prices")
   btn:SetScript("OnClick", startScan)
   f.btn = btn
 
-  local status = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  status:SetPoint("LEFT", btn, "RIGHT", 10, 0)
-  status:SetWidth(250); status:SetJustifyH("LEFT")
+  local status = f:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+  status:SetPoint("LEFT", btn, "RIGHT", 12, 0)
+  status:SetWidth(W - 220); status:SetJustifyH("LEFT")
   f.status = status
 
   function f:Refresh()
@@ -282,7 +287,8 @@ local function makeWindow()
         row.name:SetText(itemName(id))
         row.price:SetText(money(r and r[1]))
         row.chg:SetText(pct(r and r[3]))
-        row.live:SetText(lv and (money(lv[1]) .. GREY .. " " .. ago(lv[3]) .. "|r") or (GREY .. "—|r"))
+        row.live:SetText(lv and money(lv[1]) or (GREY .. "—|r"))
+        row.when:SetText(lv and (GREY .. ago(lv[3]) .. "|r") or "")
         row:Show()
       else
         row:Hide()
@@ -291,10 +297,10 @@ local function makeWindow()
     if #ids == 0 then
       self.rows[1]:Show(); self.rows[1].id = nil
       self.rows[1].name:SetText(GREY .. "Star items on The Vault website to list them here.|r")
-      self.rows[1].price:SetText(""); self.rows[1].chg:SetText(""); self.rows[1].live:SetText("")
-      self.rows[1].name:SetWidth(400)
+      self.rows[1].price:SetText(""); self.rows[1].chg:SetText(""); self.rows[1].live:SetText(""); self.rows[1].when:SetText("")
+      self.rows[1].name:SetWidth(W - 40)
     else
-      self.rows[1].name:SetWidth(170)
+      self.rows[1].name:SetWidth(232)
     end
     if scan.total > 0 and (#scan.queue > 0 or scan.cur) then
       self.btn:Disable()
@@ -335,6 +341,14 @@ SlashCmdList.THEVAULT = function(msg)
   cmd = (cmd or ""):lower()
   if cmd == "" then return toggle() end
   if cmd == "scan" or cmd == "check" then return startScan() end
+  if cmd == "scale" then
+    local v = tonumber(rest)
+    if not v or v < 0.6 or v > 2 then say("Use /vault scale followed by a size from 0.6 to 2 (now " .. (TheVaultDB.scale or 1) .. ")."); return end
+    TheVaultDB.scale = v
+    if win then win:SetScale(v) end
+    say("Window size set to " .. v .. ".")
+    return
+  end
   if cmd == "add" or cmd == "remove" then
     local id = tonumber(rest:match("item:(%d+)") or rest)
     if not id then say("Use /vault " .. cmd .. " followed by an item link (shift-click an item)."); return end
@@ -344,7 +358,7 @@ SlashCmdList.THEVAULT = function(msg)
     if win and win:IsShown() then win:Refresh() end
     return
   end
-  say("/vault opens the window · /vault scan checks your list live at the AH · /vault add|remove <item link>")
+  say("/vault opens the window · /vault scan checks your list live at the AH · /vault add|remove <item link> · /vault scale 1.2")
 end
 
 -- ---------- events ----------
