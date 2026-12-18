@@ -1,0 +1,11 @@
+## Interface: 120107, 120105, 120100
+## Title: The Vault
+## Notes: Auction House prices from The Vault in your tooltips, your watchlist in a window (/vault), and live price checks at the AH.
+## Author: The Vault
+## Version: 0.1.0
+## SavedVariables: TheVaultDB
+## OptionalDeps: TheVault_Data
+## IconTexture: Interface\Icons\INV_Misc_Coin_17
+## Category: Auction & Economy
+
+TheVault.lua

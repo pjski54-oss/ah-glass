@@ -1,0 +1,9 @@
+## Interface: 120107, 120105, 120100
+## Title: The Vault Data
+## Notes: Price data for The Vault. The Vault uploader rewrites this every 30 minutes; it loads when you log in or /reload.
+## Author: The Vault
+## Version: 0.1.0
+## IconTexture: Interface\Icons\INV_Misc_Coin_17
+## Category: Auction & Economy
+
+VaultData.lua

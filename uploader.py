@@ -5,6 +5,11 @@ Watches your TradeSkillMaster.lua and sends your gold, sales, buys, expired and 
 auctions to your private My Gold page whenever WoW saves the file (logout or /reload).
 Other players' names, your guild and your TSM settings never leave this computer.
 
+If The Vault addon is installed, it also:
+  * writes The Vault's latest prices (and your watchlist) into Interface/AddOns/TheVault_Data
+    every 30 minutes, for tooltips and the /vault window at your next login or /reload;
+  * sends prices you checked live at the Auction House back to The Vault.
+
   python ah_glass_uploader.py            run now (keeps watching)
   python ah_glass_uploader.py --install  start it hidden with Windows from now on
   python ah_glass_uploader.py --uninstall
@@ -18,6 +23,7 @@ import glob, json, os, re, string, sys, time, urllib.error, urllib.request
 KEY = "__KEY__"
 SITE = "__SITE__"
 CHECK_EVERY = 20  # seconds
+PRICES_EVERY = 30 * 60  # seconds between price files for the addon
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOG = os.path.join(HERE, "ah_glass_uploader.log")
 CONF = os.path.join(HERE, "ah_glass_uploader.json")
@@ -68,6 +74,120 @@ def find_files():
             if p not in found:
                 found.append(p)
     return found
+
+
+# ---------- The Vault addon ----------
+DATA_TOC = """## Interface: 120107, 120105, 120100
+## Title: The Vault Data
+## Notes: Price data for The Vault. The Vault uploader rewrites this every 30 minutes; it loads when you log in or /reload.
+## Author: The Vault
+## Version: 0.1.0
+## IconTexture: Interface\\Icons\\INV_Misc_Coin_17
+## Category: Auction & Economy
+
+VaultData.lua
+"""
+
+
+def addon_dirs():
+    """AddOns folders that have The Vault addon installed."""
+    out = []
+    for root in wow_roots():
+        d = os.path.join(root, "_retail_", "Interface", "AddOns")
+        if os.path.isdir(os.path.join(d, "TheVault")) and d not in out:
+            out.append(d)
+    return out
+
+
+def get_json(path):
+    req = urllib.request.Request(SITE.rstrip("/") + path, headers={"User-Agent": "TheVault-uploader"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)
+
+
+def lua_num(v):
+    if v is None:
+        return "nil"
+    return str(int(v)) if float(v).is_integer() else repr(round(float(v), 2))
+
+
+def price_lua(feed, watch):
+    """The Lua file TheVault_Data loads: TheVaultData = {...}."""
+    lines = ["-- Written by The Vault uploader. Don't edit: it's replaced every 30 minutes.",
+             "TheVaultData = {", "v = 1,", f"at = {int((feed.get('updatedAt') or time.time() * 1000) / 1000)},",
+             f"written = {int(time.time())},", f'region = "{feed.get("region", "us")}",',
+             "watch = {" + ",".join(str(int(i)) for i in watch) + "},", "items = {"]
+    for it in feed.get("items", []):
+        try:
+            iid, mp, tq = int(it[0]), it[1], it[2]
+            ex = it[3] if len(it) > 3 and isinstance(it[3], dict) else {}
+            lv = it[4] if len(it) > 4 and isinstance(it[4], list) else [None, None, None]
+        except (TypeError, ValueError, IndexError):
+            continue
+        rec = [mp, tq, ex.get("c24"), ex.get("a7"), ex.get("hiH"), ex.get("loH"), ex.get("spread"), lv[0], lv[1], lv[2]]
+        while rec and rec[-1] is None:
+            rec.pop()
+        lines.append(f"[{iid}]={{" + ",".join(lua_num(v) for v in rec) + "},")
+    lines += ["},", "}", ""]
+    return "\n".join(lines)
+
+
+def write_prices(dirs):
+    feed = get_json("/api/market?addon=1")
+    watch = []
+    if KEY != "__KEY__" and len(KEY) >= 24:
+        try:
+            pr = get_json("/api/prefs?key=" + KEY).get("data", {})
+            watch = [int(x) for x in (pr.get("watch") or pr.get("track") or []) if str(x).isdigit()]
+        except Exception:
+            pass  # no synced watchlist yet
+    text = price_lua(feed, watch)
+    for d in dirs:
+        folder = os.path.join(d, "TheVault_Data")
+        os.makedirs(folder, exist_ok=True)
+        toc = os.path.join(folder, "TheVault_Data.toc")
+        if not os.path.exists(toc):
+            with open(toc, "w", encoding="utf-8") as f:
+                f.write(DATA_TOC)
+        tmp = os.path.join(folder, "VaultData.lua.tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, os.path.join(folder, "VaultData.lua"))
+    log(f"Wrote {len(feed.get('items', []))} prices for The Vault addon ({len(watch)} on your watchlist)")
+
+
+def vault_saved_files():
+    found = []
+    for root in wow_roots():
+        for p in glob.glob(os.path.join(root, "_retail_", "WTF", "Account", "*", "SavedVariables", "TheVault.lua")):
+            if p not in found:
+                found.append(p)
+    return found
+
+
+LIVE_RE = re.compile(r"\[(\d+)\]\s*=\s*\{\s*(\d+),[^\n]*\n\s*(\d+),[^\n]*\n\s*(\d+),")
+
+
+def parse_live(src):
+    m = re.search(r'\["live"\]\s*=\s*\{', src)
+    if not m:
+        return []
+    return [[int(a), int(b), int(c), int(d)] for a, b, c, d in LIVE_RE.findall(src[m.end():])]
+
+
+def send_live(path, sent):
+    with open(path, encoding="utf-8", errors="replace") as f:
+        rows = [r for r in parse_live(f.read()) if r[3] > sent.get(str(r[0]), 0) and r[3] > time.time() - 6 * 3600]
+    if not rows:
+        return
+    body = json.dumps({"live": rows}).encode()
+    req = urllib.request.Request(SITE.rstrip("/") + "/api/market", data=body, method="POST",
+                                 headers={"Content-Type": "application/json", "User-Agent": "TheVault-uploader"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        res = json.load(r)
+    for r in rows:
+        sent[str(r[0])] = r[3]
+    log(f"Sent {len(rows)} live AH price(s) to The Vault ({res.get('saved', 0)} accepted)")
 
 
 # ---------- read it (same rules as the My Gold page) ----------
@@ -204,20 +324,38 @@ def main():
         if i + 1 < len(args):
             with open(CONF, "w", encoding="utf-8") as f:
                 json.dump({"wow": args[i + 1]}, f)
-    if KEY == "__KEY__" or len(KEY) < 24:
-        sys.exit("This copy has no private key. Download the uploader from your My Gold page.")
-
-    files = find_files()
-    if not files:
-        msg = 'Couldn\'t find TradeSkillMaster.lua. Run again with --wow "path to your World of Warcraft folder".'
+    has_key = KEY != "__KEY__" and len(KEY) >= 24
+    files = find_files() if has_key else []
+    addons = addon_dirs()
+    if not files and not addons:
+        msg = ('Couldn\'t find TradeSkillMaster.lua or The Vault addon. Run again with --wow "path to your World of Warcraft folder".'
+               if has_key else "This copy has no private key. Download the uploader from your My Gold page.")
         log(msg)
         sys.exit(msg)
     for p in files:
         log(f"Watching {p}")
+    for d in addons:
+        log(f"The Vault addon found in {d}")
 
-    seen = {}
+    seen, seen_live, sent_live, last_prices = {}, {}, {}, 0
     while True:
-        for p in find_files() or files:
+        addons = addon_dirs()
+        if addons and time.time() - last_prices > PRICES_EVERY:
+            try:
+                write_prices(addons)
+                last_prices = time.time()
+            except Exception as e:
+                log(f"Couldn't write prices for the addon: {e}")
+                last_prices = time.time() - PRICES_EVERY + 300  # try again in 5 minutes
+        for p in vault_saved_files():
+            try:
+                mt = os.path.getmtime(p)
+                if seen_live.get(p) != mt and time.time() - mt >= 5:
+                    send_live(p, sent_live)
+                    seen_live[p] = mt
+            except Exception as e:
+                log(f"Couldn't send live prices: {e}")
+        for p in (find_files() if has_key else []) or files:
             try:
                 mt = os.path.getmtime(p)
             except OSError:

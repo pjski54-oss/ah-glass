@@ -403,7 +403,9 @@ function renderPost(it){const el=$('#dPost');if(it.isToken||it.listed===false||!
   if(!(p>0)||!isFinite(p)){o.innerHTML='<span class=dn>Type a price like 8.5 for 8g 50s.</span>';return}
   const m=LS.get('ahg.post',{});m[it.id]={u};LS.set('ahg.post',m);
   const ahead=(it.depth||[]).filter(x=>x[0]<p).reduce((s,x)=>s+x[1],0),w=wallOf(it);
-  const li=[`You get <b>${money(p*.95)}</b> each after the 5% cut${u?`, <b class=g>${gs(p*.95*u)}</b> for ${num(u)}`:''}.`];
+  const li=[];
+  if(it.live&&it.live.p){const m=Math.max(0,Math.round(Date.now()/6e4-it.live.t/60));li.push(`<span class=g>Live at the AH ${m<2?'just now':m<60?m+' min ago':Math.floor(m/60)+' h ago'}</span> (from The Vault addon): <b>${money(it.live.p)}</b>, ${num(it.live.q)} listed.`)}
+  li.push(`You get <b>${money(p*.95)}</b> each after the 5% cut${u?`, <b class=g>${gs(p*.95*u)}</b> for ${num(u)}`:''}.`);
   li.push(p<it.min?'You\'d be the cheapest listing, so buyers reach you first.':`About <b>${num(ahead)}</b> units are listed cheaper and sell before yours.`);
   if(w)li.push(p>=w.p?`<span class=dn>You're above a wall of ${num(w.q)} units at ${money(w.p)}.</span> They all sell before you.`:`Next big wall: ${num(w.q)} units at ${money(w.p)}.`);
   if(it.price&&p>it.price*1.15)li.push(`<span class=dn>That's ${Math.round((p/it.price-1)*100)}% over the going price</span> of ${money(it.price)}.`);
