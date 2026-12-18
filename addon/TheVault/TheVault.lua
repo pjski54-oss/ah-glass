@@ -19,9 +19,18 @@ local GREEN, RED, GREY = "|cff0ecb81", "|cfff6465d", "|cff8a929c"
 TheVaultDB = TheVaultDB or {}
 
 -- ---------- helpers ----------
+local DEFAULTS = { tooltip = true, hours = true, login = true, ahbutton = true }
+
 local function db()
   TheVaultDB.live = TheVaultDB.live or {}
+  TheVaultDB.opt = TheVaultDB.opt or {}
   return TheVaultDB
+end
+
+local function opt(k)
+  local v = db().opt[k]
+  if v == nil then return DEFAULTS[k] end
+  return v
 end
 
 local function data()
@@ -81,14 +90,14 @@ local function say(msg) print(GOLD .. "The Vault|r: " .. msg) end
 
 -- ---------- tooltips ----------
 local function addTooltip(tt, id)
-  if not id then return end
+  if not id or not opt("tooltip") then return end
   local r, lv = rec(id), liveOf(id)
   if not r and not lv then return end
   tt:AddDoubleLine(GOLD .. "The Vault|r", money(r and r[1]))
   if r and r[3] then tt:AddDoubleLine("   24h change", pct(r[3])) end
   if r and r[4] then tt:AddDoubleLine("   7-day average", money(r[4])) end
   if lv and lv[1] then tt:AddDoubleLine("   Live at the AH, " .. ago(lv[3]), money(lv[1])) end
-  if r and r[5] and r[6] and (r[7] or 0) >= 2 then
+  if opt("hours") and r and r[5] and r[6] and (r[7] or 0) >= 2 then
     tt:AddLine(GREY .. "   Usually priciest ~" .. localHour(r[5]) .. ", cheapest ~" .. localHour(r[6]) .. "|r")
   end
 end
@@ -189,6 +198,8 @@ local function startScan()
   nextQuery()
 end
 
+local ahBtn, addAhButton -- defined further down
+
 -- ---------- window (/vault) ----------
 local ROWS, ROWH, W = 14, 26, 620
 
@@ -254,6 +265,89 @@ local function makeWindow()
     row:SetScript("OnLeave", GameTooltip_Hide)
     f.rows[i] = row
   end
+
+  -- ---------- settings (cog) ----------
+  local cog = CreateFrame("Button", nil, f)
+  cog:SetSize(22, 22)
+  cog:SetPoint("RIGHT", close, "LEFT", -2, 0)
+  cog:SetNormalTexture("Interface\\Buttons\\UI-OptionsButton")
+  cog:SetHighlightTexture("Interface\\Buttons\\UI-OptionsButton")
+  cog:GetHighlightTexture():SetAlpha(0.4)
+  cog:SetScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText("Settings"); GameTooltip:Show() end)
+  cog:SetScript("OnLeave", GameTooltip_Hide)
+
+  local set = CreateFrame("Frame", nil, f, "BackdropTemplate")
+  set:SetPoint("TOPLEFT", 12, -46)
+  set:SetPoint("BOTTOMRIGHT", -12, 52)
+  set:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
+  set:SetBackdropColor(0.043, 0.055, 0.067, 1)
+  set:SetFrameLevel(f:GetFrameLevel() + 20)
+  set:EnableMouse(true) -- don't click through to the rows
+  set:Hide()
+  f.set = set
+
+  local sh = set:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  sh:SetPoint("TOPLEFT", 8, -8)
+  sh:SetText("Settings")
+
+  -- window size: - 1.0 +
+  local sizeLbl = set:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  sizeLbl:SetPoint("TOPLEFT", 8, -44)
+  sizeLbl:SetText("Window size")
+  local sizeVal = set:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  local function sizeBtn(txt, delta)
+    local b = CreateFrame("Button", nil, set, "UIPanelButtonTemplate")
+    b:SetSize(32, 24); b:SetText(txt)
+    b:SetScript("OnClick", function()
+      local v = math.floor(((TheVaultDB.scale or 1) + delta) * 10 + 0.5) / 10
+      v = math.max(0.6, math.min(2, v))
+      TheVaultDB.scale = v
+      f:SetScale(v)
+      sizeVal:SetText(string.format("%.1f", v))
+    end)
+    return b
+  end
+  local minus = sizeBtn("-", -0.1)
+  minus:SetPoint("LEFT", sizeLbl, "LEFT", 200, 0)
+  sizeVal:SetPoint("LEFT", minus, "RIGHT", 10, 0)
+  local plus = sizeBtn("+", 0.1)
+  plus:SetPoint("LEFT", minus, "RIGHT", 44, 0)
+
+  -- on/off switches
+  local checks = {
+    { "tooltip", "Show The Vault prices in item tooltips" },
+    { "hours", "Show usual priciest and cheapest hour in tooltips" },
+    { "login", "Show the price summary when you log in" },
+    { "ahbutton", "Show The Vault button on the Auction House" },
+  }
+  set.cbs = {}
+  for i, c in ipairs(checks) do
+    local cb = CreateFrame("CheckButton", nil, set, "UICheckButtonTemplate")
+    cb:SetSize(28, 28)
+    cb:SetPoint("TOPLEFT", 4, -70 - i * 34)
+    local lbl = set:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    lbl:SetPoint("LEFT", cb, "RIGHT", 6, 0)
+    lbl:SetText(c[2])
+    cb:SetScript("OnClick", function(self)
+      db().opt[c[1]] = self:GetChecked() and true or false
+      if c[1] == "ahbutton" then addAhButton() end
+    end)
+    set.cbs[c[1]] = cb
+  end
+
+  local hint = set:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+  hint:SetPoint("BOTTOMLEFT", 8, 10)
+  hint:SetWidth(W - 60); hint:SetJustifyH("LEFT")
+  hint:SetText("Prices refresh when you log in or /reload. Star items on The Vault website to add them to your list.")
+
+  function set:Load()
+    sizeVal:SetText(string.format("%.1f", TheVaultDB.scale or 1))
+    for k, cb in pairs(self.cbs) do cb:SetChecked(opt(k)) end
+  end
+
+  cog:SetScript("OnClick", function()
+    if set:IsShown() then set:Hide() else set:Load(); set:Show() end
+  end)
 
   f.offset = 0
   f:EnableMouseWheel(true)
@@ -323,9 +417,9 @@ local function toggle()
 end
 
 -- A button on the Auction House window
-local ahBtn
-local function addAhButton()
-  if ahBtn or not AuctionHouseFrame then return end
+addAhButton = function()
+  if ahBtn then ahBtn:SetShown(opt("ahbutton")) end
+  if ahBtn or not AuctionHouseFrame or not opt("ahbutton") then return end
   ahBtn = CreateFrame("Button", nil, AuctionHouseFrame, "UIPanelButtonTemplate")
   ahBtn:SetSize(110, 22)
   ahBtn:SetPoint("TOPRIGHT", AuctionHouseFrame, "TOPRIGHT", -30, -1)
@@ -375,7 +469,9 @@ ev:SetScript("OnEvent", function(_, e, arg)
     -- forget live prices older than a day
     for id, v in pairs(db().live) do if type(v) ~= "table" or (v[3] or 0) < time() - 86400 then db().live[id] = nil end end
     local d = data()
-    if not d or not d.at or d.at == 0 then
+    if not opt("login") then
+      -- summary turned off in settings
+    elseif not d or not d.at or d.at == 0 then
       say("No price data yet. Run The Vault uploader on this PC, then /reload. Type /vault for your watchlist.")
     elseif time() - d.at > 6 * 3600 then
       say("Prices are from " .. ago(d.at) .. ". Is The Vault uploader running? Type /vault for your watchlist.")

@@ -7,7 +7,9 @@ Auction House prices from **The Vault** (https://ah-glass.vercel.app) inside Wor
 - **Live checks:** with the Auction House open, **Check live prices** asks the game for current listings of each watchlist item, using the site's rule (average of the cheapest 5% of units). The Vault uploader sends these to the site after you log out or `/reload`, so everyone's prices get fresher.
 - **Login summary:** how old the prices are, and watchlist items 10% or more under their 7-day average.
 
-Commands: `/vault`, `/vault scan`, `/vault add <item link>`, `/vault remove <item link>`.
+A **cog** in the window opens settings: window size, tooltip lines, the best-hours hint, the login summary and the AH button.
+
+Commands: `/vault`, `/vault scan`, `/vault scale 1.2`, `/vault add <item link>`, `/vault remove <item link>`.
 
 ## How the data gets in
 
